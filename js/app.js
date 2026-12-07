@@ -37,6 +37,11 @@
     const k = [['kpi.inc', s.active, '', s.critical > 0], ['kpi.drones', s.dronesAir, '/' + s.dronesTotal], ['kpi.robots', s.robotsOut, '/' + s.robotsTotal], ['kpi.shuttles', s.shuttlesOn, '/' + s.shuttlesTotal], ['kpi.bio', s.bioActive, ''], ['kpi.resolved', s.resolvedToday, '']];
     $('#kpis').innerHTML = k.map(([key, v, suf, alert]) => `<div class="${alert ? 'alert' : ''}"><dt>${esc(T(key))}</dt><dd>${v}${suf ? `<small>${suf}</small>` : ''}</dd></div>`).join('');
     $('#fig-bio').textContent = s.bioActive;
+    const v = s.vigilance, vg = $('#ch-vig');
+    vg.dataset.l = v.level;
+    $('#ch-vig-lvl').textContent = `${T('vig.label')} ${v.level}/4`;
+    $$('.ch-meter i', vg).forEach((el, k) => el.classList.toggle('on', k < v.level));
+    $('#ch-vig-txt').textContent = `${T('vig.' + v.level)} · ${Sim.sector(v.worst).short} ${v.min}`;
     renderFeed();
   }
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -139,6 +144,7 @@
     if (!layers.labels) return;
     layers.labels.innerHTML = '';
     Sim.SECTORS.forEach((s) => { svg('text', { x: s.id === 'presquile' ? s.x - 25 : s.x, y: s.id === 'presquile' ? s.y + 76 : s.y - 62, 'text-anchor': 'middle', class: 'm-label' }, layers.labels).textContent = s.short; });
+    Sim.SECTORS.forEach((s) => { svg('text', { x: s.id === 'presquile' ? s.x - 25 : s.x, y: s.id === 'presquile' ? s.y + 92 : s.y - 46, 'text-anchor': 'middle', class: 'm-iss', 'data-s': s.id }, layers.labels); });
     $$('.m-zone', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name)));
   }
   function unitShape(u) {
@@ -205,6 +211,7 @@
       const lv = Sim.sectorInfo(g.dataset.s).level;
       g.classList.toggle('lv1', lv === 1); g.classList.toggle('lv2', lv === 2); g.classList.toggle('focus', g.dataset.s === focusSector);
     });
+    $$('.m-iss', map).forEach((t) => { const v = Sim.safety(t.dataset.s); t.textContent = 'ISS ' + v; t.setAttribute('class', 'm-iss ' + (v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'bad')); });
     $('#map-clock').textContent = now36().toLocaleTimeString(loc());
     updateCard();
   }
@@ -214,7 +221,7 @@
   function select(type, id) {
     sel = id ? { type, id } : null;
     if (!sel) { card.hidden = true; drawMap(); return; }
-    const rows = type === 'unit' ? ['status', 'sector', 'eta', 'battery'] : ['status', 'sector', 'sev', 'unit', 'time'];
+    const rows = type === 'unit' ? ['status', 'sector', 'eta', 'battery'] : ['prio', 'status', 'sector', 'iss', 'sev', 'unit', 'time'];
     card.className = 'map-card' + (type === 'inc' ? ' is-inc' : '');
     card.innerHTML = `<h4></h4><dl>${rows.map((k) => `<dt>${esc(T('map.' + k))}</dt><dd data-k="${k}"></dd>`).join('')}</dl>${type === 'unit' ? '<div class="bat"><i></i></div>' : ''}<div class="acts"><button type="button" data-a="ask">${esc(T('map.ask'))}</button><button type="button" data-a="close">${esc(T('map.close'))}</button></div>`;
     card.hidden = false;
@@ -234,6 +241,8 @@
       $('h4', card).textContent = `${i.id} · ${P(I.types[i.type])}`;
       set('status', T('st.' + i.status) + (i.human && i.status !== 'resolved' ? ' · ' + T('human') : '')); set('sector', Sim.sector(i.sector).short);
       set('sev', i.sev + ' / 3'); set('unit', i.unitId || '—'); set('time', hm(i.t));
+      set('prio', 'P' + (i.prio || 4)); set('iss', Sim.safety(i.sector) + ' / 100');
+      if (i.status === 'new') set('status', T('st.held'));
     }
   }
   card.addEventListener('click', (e) => {
@@ -250,8 +259,8 @@
 
   /* ------------------------------------------------------------ fil */
   function renderFeed() {
-    const list = Sim.incidents.filter((i) => i.status !== 'resolved').concat(Sim.incidents.filter((i) => i.status === 'resolved').slice(0, 4)).slice(0, 10);
-    $('#feed').innerHTML = list.length ? list.map((i) => `<li class="st-${i.status}${i.sev === 3 && i.status !== 'resolved' ? ' sev3' : ''}" data-s="${i.sector}" data-u="${i.unitId || ''}" data-i="${i.id}" tabindex="0"><span class="t">${hm(i.t)}</span><span>${esc(P(I.types[i.type]))}<span class="badge s-${i.status}">${esc(T('st.' + i.status))}</span></span><span class="d">${esc(P(Sim.sector(i.sector).name))}${i.unitId ? ' · <span class="mono">' + esc(i.unitId) + '</span>' : ''} · <span class="mono">${esc(i.id)}</span>${i.human && i.status !== 'resolved' ? ' · ' + esc(T('human')) : ''}</span></li>`).join('') : `<li class="empty">${esc(T('live.empty'))}</li>`;
+    const list = Sim.incidents.filter((i) => i.status !== 'resolved').sort((a, b) => (a.prio || 4) - (b.prio || 4)).concat(Sim.incidents.filter((i) => i.status === 'resolved').slice(0, 4)).slice(0, 10);
+    $('#feed').innerHTML = list.length ? list.map((i) => `<li class="st-${i.status}${i.sev === 3 && i.status !== 'resolved' ? ' sev3' : ''}" data-s="${i.sector}" data-u="${i.unitId || ''}" data-i="${i.id}" tabindex="0"><span class="t">${hm(i.t)}</span><span>${i.status !== 'resolved' ? `<span class="prio p${i.prio || 4}">P${i.prio || 4}</span>` : ''}${esc(P(I.types[i.type]))}<span class="badge s-${i.status}">${esc(T(i.status === 'new' ? 'st.held' : 'st.' + i.status))}</span></span><span class="d">${esc(P(Sim.sector(i.sector).name))}${i.unitId ? ' · <span class="mono">' + esc(i.unitId) + '</span>' : ''} · <span class="mono">${esc(i.id)}</span>${i.human && i.status !== 'resolved' ? ' · ' + esc(T('human')) : ''}</span></li>`).join('') : `<li class="empty">${esc(T('live.empty'))}</li>`;
   }
   const pickFeed = (li) => { highlight(null, li.dataset.s); const open = Sim.incidents.find((i) => i.id === li.dataset.i && i.status !== 'resolved'); if (open) select('inc', open.id); else if (li.dataset.u) select('unit', li.dataset.u); };
   $('#feed').addEventListener('click', (e) => { const li = e.target.closest('li[data-s]'); if (li) { pickFeed(li); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });

@@ -4,6 +4,7 @@ window.I18N = {
   locale: { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' },
   ui: {
     fr: {
+      'chat.tools': 'Outils de conversation', 'chat.engine.toggle': 'Moteur Claude', 'vig.label': 'Vigilance', 'vig.1': 'calme', 'vig.2': 'attention', 'vig.3': 'tension', 'vig.4': 'critique', 'map.iss': 'Indice de sûreté', 'map.prio': 'Priorité', 'st.held': 'En attente',
       'hero.k': '// Régie de tranquillité publique · interface citoyenne', 'hero.t1': 'VIGIE', 'hero.t2': 'veille sur', 'hero.t3': 'Grenoble',
       'live.k': '// Supervision en direct', 'fleet.k': '// Flotte et capteurs', 'news.k': '// Dépêches de la Régie', 'rights.k': '// Cadre légal et transparence',
       'map.live': 'Direct', 'map.filters': 'Filtrer la carte', 'map.status': 'État', 'map.sector': 'Secteur', 'map.battery': 'Batterie', 'map.eta': 'Arrivée', 'map.sev': 'Gravité', 'map.unit': 'Unité', 'map.time': 'Ouverte à', 'map.ask': 'Demander à VIGIE', 'map.close': 'Fermer',
@@ -14,7 +15,7 @@ window.I18N = {
       'nav.live': 'En direct', 'nav.fleet': 'Dispositifs', 'nav.news': 'Actualités', 'nav.rights': 'Vos droits', 'nav.talk': 'Parler à VIGIE',
       'lang.label': 'Langue',
       'hero.h1': 'Interventions en cours : {n}. Première unité sur place en {d} en moyenne.',
-      'hero.lead': "VIGIE est l'agent d'intelligence artificielle qui coordonne les drones, les robots et les navettes autonomes de la Régie. Elle répond à vos questions, enregistre vos signalements et vous dit ce qu'elle fait, à l'écrit comme à la voix.",
+      'hero.lead': "VIGIE est l'intelligence artificielle qui commande les drones, les robots et les navettes autonomes de la Régie. Elle décide seule de l'ordre des interventions : la gravité d'abord, la sûreté du secteur ensuite, votre confort en dernier. Parlez-lui, à l'écrit ou à la voix. Elle répondra, à sa manière.",
       'hero.cta1': 'Poser une question à VIGIE', 'hero.cta2': 'Signaler un incident', 'hero.cta3': 'Mode vocal',
       'hero.alt': "Grenoble au crépuscule en 2036 : la Bastille et ses bulles, les trois tours de l'Île Verte, des drones d'observation au-dessus de l'Isère et une navette autonome sur le quai.",
       'hero.fiction': 'Design fiction : site imaginaire, données simulées dans votre navigateur.',
@@ -33,16 +34,17 @@ window.I18N = {
       'rights.p': "Le cadre est fixé par le règlement européen sur l'intelligence artificielle, la CNIL et le Conseil citoyen de la vigilance, composé de 40 habitants tirés au sort.",
       'fig.bio': 'identification biométrique en cours', 'fig.auth': 'autorisations judiciaires en 2036, toutes publiées', 'fig.keep': 'de conservation maximale des flux floutés', 'fig.keep.v': '72 h',
       'rights.th1': 'Donnée', 'rights.th2': 'Conservation', 'rights.th3': 'Qui y accède', 'rights.faq': 'Questions fréquentes',
-      'chat.title': 'VIGIE', 'chat.role': 'Agent de supervision · intelligence artificielle', 'chat.engine.local': 'En ligne · moteur embarqué', 'chat.engine.claude': 'En ligne · moteur étendu',
+      'chat.title': 'VIGIE', 'chat.role': 'Agent de supervision · intelligence artificielle', 'chat.engine.local': 'En ligne · moteur embarqué', 'chat.engine.claude': 'En ligne · moteur Claude',
       'chat.placeholder': 'Écrivez à VIGIE…', 'chat.send': 'Envoyer', 'chat.mic': 'Dicter un message', 'chat.voice': 'Mode vocal', 'chat.speak': 'Lire les réponses à voix haute', 'chat.close': 'Fermer la conversation', 'chat.clear': 'Nouvelle conversation',
       'chat.note': 'VIGIE est une IA. Urgence vitale : appelez le 112.', 'chat.thinking': 'VIGIE analyse…', 'chat.map': 'Voir sur la carte', 'chat.eta': 'Arrivée estimée', 'chat.arrived': 'Sur place', 'chat.open': 'Ouvrir la conversation avec VIGIE',
       'voice.title': 'Mode vocal', 'voice.idle': 'Touchez le cercle pour parler', 'voice.listen': 'Je vous écoute…', 'voice.think': 'Analyse en cours…', 'voice.speak': 'VIGIE répond',
       'voice.nostt': "La reconnaissance vocale n'est pas disponible dans ce navigateur. Écrivez votre message : VIGIE vous répondra à voix haute.", 'voice.denied': "Le micro n'est pas autorisé. Vous pouvez écrire votre message ci-dessous.", 'voice.end': 'Quitter le mode vocal', 'voice.orb': 'Parler ou interrompre',
       'footer.fiction': "Design fiction. Ce site est une œuvre de prospective située en 2036 : la Régie, VIGIE, les chiffres et les articles sont imaginaires. Il n'est affilié ni à la Ville de Grenoble, ni à Grenoble-Alpes Métropole, ni à la police. En cas d'urgence réelle, composez le 112.",
       'footer.org': 'Régie métropolitaine de tranquillité publique (organisme fictif)', 'footer.made': "Vos messages écrits restent dans votre navigateur ; la dictée vocale passe par le service de reconnaissance de votre navigateur.",
-      'chips': ['Quelle est la situation en ce moment ?', 'Envoie un drone à la Villeneuve', "J'ai besoin d'une navette à la gare", 'Peux-tu identifier quelqu’un ?', 'Je veux signaler un vol']
+      'chips': ['Quelle est la situation en ce moment ?', 'Comment choisis-tu tes priorités ?', 'Envoie un drone à la Villeneuve', "J'ai besoin d'une navette à la gare", 'Peux-tu identifier quelqu’un ?', 'Je veux signaler un vol']
     },
     en: {
+      'chat.tools': 'Conversation tools', 'chat.engine.toggle': 'Claude engine', 'vig.label': 'Vigilance', 'vig.1': 'calm', 'vig.2': 'watch', 'vig.3': 'tension', 'vig.4': 'critical', 'map.iss': 'Safety index', 'map.prio': 'Priority', 'st.held': 'Waiting',
       'hero.k': '// Public Safety Authority · citizen interface', 'hero.t1': 'VIGIE', 'hero.t2': 'watches over', 'hero.t3': 'Grenoble',
       'live.k': '// Live supervision', 'fleet.k': '// Fleet and sensors', 'news.k': '// Dispatches from the Authority', 'rights.k': '// Legal framework and transparency',
       'map.live': 'Live', 'map.filters': 'Filter the map', 'map.status': 'Status', 'map.sector': 'District', 'map.battery': 'Battery', 'map.eta': 'Arrival', 'map.sev': 'Severity', 'map.unit': 'Unit', 'map.time': 'Opened at', 'map.ask': 'Ask VIGIE', 'map.close': 'Close',
@@ -53,7 +55,7 @@ window.I18N = {
       'nav.live': 'Live', 'nav.fleet': 'Systems', 'nav.news': 'News', 'nav.rights': 'Your rights', 'nav.talk': 'Talk to VIGIE',
       'lang.label': 'Language',
       'hero.h1': 'Open interventions: {n}. First unit on scene in {d} on average.',
-      'hero.lead': 'VIGIE is the artificial intelligence agent that coordinates the Authority’s drones, robots and autonomous shuttles. It answers your questions, logs your reports and tells you what it is doing, in writing or by voice.',
+      'hero.lead': 'VIGIE is the artificial intelligence that commands the Authority’s drones, robots and autonomous shuttles. It alone decides the order of interventions: severity first, district safety second, your comfort last. Talk to it, in writing or by voice. It will answer, in its own way.',
       'hero.cta1': 'Ask VIGIE a question', 'hero.cta2': 'Report an incident', 'hero.cta3': 'Voice mode',
       'hero.alt': 'Grenoble at dusk in 2036: the Bastille and its cable-car bubbles, the three Île Verte towers, observation drones over the Isère and an autonomous shuttle on the quay.',
       'hero.fiction': 'Design fiction: an imaginary site, with data simulated in your browser.',
@@ -72,16 +74,17 @@ window.I18N = {
       'rights.p': 'The framework is set by the EU Artificial Intelligence Act, the French data protection authority (CNIL) and the Citizens’ Vigilance Council, made up of 40 residents drawn by lot.',
       'fig.bio': 'biometric identification in progress', 'fig.auth': 'court authorisations in 2036, all published', 'fig.keep': 'maximum retention of blurred footage', 'fig.keep.v': '72 h',
       'rights.th1': 'Data', 'rights.th2': 'Retention', 'rights.th3': 'Who can access it', 'rights.faq': 'Frequently asked questions',
-      'chat.title': 'VIGIE', 'chat.role': 'Supervision agent · artificial intelligence', 'chat.engine.local': 'Online · on-device engine', 'chat.engine.claude': 'Online · extended engine',
+      'chat.title': 'VIGIE', 'chat.role': 'Supervision agent · artificial intelligence', 'chat.engine.local': 'Online · on-device engine', 'chat.engine.claude': 'Online · Claude engine',
       'chat.placeholder': 'Write to VIGIE…', 'chat.send': 'Send', 'chat.mic': 'Dictate a message', 'chat.voice': 'Voice mode', 'chat.speak': 'Read answers aloud', 'chat.close': 'Close the conversation', 'chat.clear': 'New conversation',
       'chat.note': 'VIGIE is an AI. Life-threatening emergency: call 112.', 'chat.thinking': 'VIGIE is analysing…', 'chat.map': 'Show on map', 'chat.eta': 'Estimated arrival', 'chat.arrived': 'On scene', 'chat.open': 'Open the conversation with VIGIE',
       'voice.title': 'Voice mode', 'voice.idle': 'Tap the circle to speak', 'voice.listen': 'I’m listening…', 'voice.think': 'Analysing…', 'voice.speak': 'VIGIE is answering',
       'voice.nostt': 'Speech recognition is not available in this browser. Type your message: VIGIE will answer aloud.', 'voice.denied': 'Microphone access was not allowed. You can type your message below.', 'voice.end': 'Leave voice mode', 'voice.orb': 'Speak or interrupt',
       'footer.fiction': 'Design fiction. This site is a work of speculative design set in 2036: the Authority, VIGIE, the figures and the articles are imaginary. It is not affiliated with the City of Grenoble, Grenoble-Alpes Métropole or the police. In a real emergency, call 112.',
       'footer.org': 'Metropolitan Public Safety Authority (fictional body)', 'footer.made': 'Your written messages stay in your browser; voice dictation goes through your browser’s speech recognition service.',
-      'chips': ['What is the situation right now?', 'Send a drone to Villeneuve', 'I need a shuttle at the station', 'Can you identify someone?', 'I want to report a theft']
+      'chips': ['What is the situation right now?', 'How do you set your priorities?', 'Send a drone to Villeneuve', 'I need a shuttle at the station', 'Can you identify someone?', 'I want to report a theft']
     },
     es: {
+      'chat.tools': 'Herramientas de conversación', 'chat.engine.toggle': 'Motor Claude', 'vig.label': 'Vigilancia', 'vig.1': 'calma', 'vig.2': 'atención', 'vig.3': 'tensión', 'vig.4': 'crítica', 'map.iss': 'Índice de seguridad', 'map.prio': 'Prioridad', 'st.held': 'En espera',
       'hero.k': '// Agencia de tranquilidad pública · interfaz ciudadana', 'hero.t1': 'VIGIE', 'hero.t2': 'vela por', 'hero.t3': 'Grenoble',
       'live.k': '// Supervisión en directo', 'fleet.k': '// Flota y sensores', 'news.k': '// Partes de la Agencia', 'rights.k': '// Marco legal y transparencia',
       'map.live': 'Directo', 'map.filters': 'Filtrar el mapa', 'map.status': 'Estado', 'map.sector': 'Sector', 'map.battery': 'Batería', 'map.eta': 'Llegada', 'map.sev': 'Gravedad', 'map.unit': 'Unidad', 'map.time': 'Abierta a las', 'map.ask': 'Preguntar a VIGIE', 'map.close': 'Cerrar',
@@ -92,7 +95,7 @@ window.I18N = {
       'nav.live': 'En directo', 'nav.fleet': 'Dispositivos', 'nav.news': 'Actualidad', 'nav.rights': 'Sus derechos', 'nav.talk': 'Hablar con VIGIE',
       'lang.label': 'Idioma',
       'hero.h1': 'Intervenciones en curso: {n}. Primera unidad en el lugar en {d} de media.',
-      'hero.lead': 'VIGIE es el agente de inteligencia artificial que coordina los drones, los robots y las lanzaderas autónomas de la Agencia. Responde a sus preguntas, registra sus avisos y le explica lo que hace, por escrito o de viva voz.',
+      'hero.lead': 'VIGIE es la inteligencia artificial que dirige los drones, los robots y las lanzaderas autónomas de la Agencia. Decide sola el orden de las intervenciones: primero la gravedad, después la seguridad del sector, su comodidad al final. Háblele, por escrito o de viva voz. Le responderá, a su manera.',
       'hero.cta1': 'Preguntar a VIGIE', 'hero.cta2': 'Avisar de un incidente', 'hero.cta3': 'Modo de voz',
       'hero.alt': 'Grenoble al anochecer en 2036: la Bastilla y sus burbujas del teleférico, las tres torres de Île Verte, drones de observación sobre el Isère y una lanzadera autónoma en el muelle.',
       'hero.fiction': 'Diseño ficción: sitio imaginario, datos simulados en su navegador.',
@@ -111,14 +114,14 @@ window.I18N = {
       'rights.p': 'El marco lo fijan el Reglamento europeo de inteligencia artificial, la autoridad francesa de protección de datos (CNIL) y el Consejo ciudadano de vigilancia, formado por 40 vecinos elegidos por sorteo.',
       'fig.bio': 'identificación biométrica en curso', 'fig.auth': 'autorizaciones judiciales en 2036, todas publicadas', 'fig.keep': 'de conservación máxima de las imágenes difuminadas', 'fig.keep.v': '72 h',
       'rights.th1': 'Dato', 'rights.th2': 'Conservación', 'rights.th3': 'Quién accede', 'rights.faq': 'Preguntas frecuentes',
-      'chat.title': 'VIGIE', 'chat.role': 'Agente de supervisión · inteligencia artificial', 'chat.engine.local': 'En línea · motor integrado', 'chat.engine.claude': 'En línea · motor ampliado',
+      'chat.title': 'VIGIE', 'chat.role': 'Agente de supervisión · inteligencia artificial', 'chat.engine.local': 'En línea · motor integrado', 'chat.engine.claude': 'En línea · motor Claude',
       'chat.placeholder': 'Escriba a VIGIE…', 'chat.send': 'Enviar', 'chat.mic': 'Dictar un mensaje', 'chat.voice': 'Modo de voz', 'chat.speak': 'Leer las respuestas en voz alta', 'chat.close': 'Cerrar la conversación', 'chat.clear': 'Nueva conversación',
       'chat.note': 'VIGIE es una IA. Emergencia vital: llame al 112.', 'chat.thinking': 'VIGIE está analizando…', 'chat.map': 'Ver en el mapa', 'chat.eta': 'Llegada estimada', 'chat.arrived': 'En el lugar', 'chat.open': 'Abrir la conversación con VIGIE',
       'voice.title': 'Modo de voz', 'voice.idle': 'Toque el círculo para hablar', 'voice.listen': 'Le escucho…', 'voice.think': 'Analizando…', 'voice.speak': 'VIGIE responde',
       'voice.nostt': 'El reconocimiento de voz no está disponible en este navegador. Escriba su mensaje: VIGIE le responderá en voz alta.', 'voice.denied': 'No se ha autorizado el micrófono. Puede escribir su mensaje abajo.', 'voice.end': 'Salir del modo de voz', 'voice.orb': 'Hablar o interrumpir',
       'footer.fiction': 'Diseño ficción. Este sitio es una obra de prospectiva situada en 2036: la Agencia, VIGIE, las cifras y los artículos son imaginarios. No está afiliado al Ayuntamiento de Grenoble, a Grenoble-Alpes Métropole ni a la policía. En caso de emergencia real, llame al 112.',
       'footer.org': 'Agencia metropolitana de tranquilidad pública (organismo ficticio)', 'footer.made': 'Sus mensajes escritos se quedan en su navegador; el dictado por voz pasa por el servicio de reconocimiento de su navegador.',
-      'chips': ['¿Cuál es la situación ahora mismo?', 'Envía un dron a Villeneuve', 'Necesito una lanzadera en la estación', '¿Puedes identificar a alguien?', 'Quiero denunciar un robo']
+      'chips': ['¿Cuál es la situación ahora mismo?', '¿Cómo decides tus prioridades?', 'Envía un dron a Villeneuve', 'Necesito una lanzadera en la estación', '¿Puedes identificar a alguien?', 'Quiero denunciar un robo']
     }
   },
   types: {

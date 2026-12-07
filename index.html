@@ -196,13 +196,23 @@
 
 <aside class="chat" id="chat" aria-labelledby="chat-title" hidden>
   <header class="chat-head">
-    <span class="emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="e-tick" d="M24 3v5M24 40v5M3 24h5M40 24h5"/><path class="e-eye" d="M7 24Q24 9 41 24Q24 39 7 24Z"/><circle class="e-iris" cx="24" cy="24" r="6.5"/><circle class="e-pupil" cx="24" cy="24" r="2.6"/></svg></span>
-    <div class="chat-id"><h2 id="chat-title">VIGIE<span> // CANAL 17</span></h2><p id="chat-status" data-i18n="chat.engine.local"></p></div>
-    <label class="engine" id="engine-wrap" hidden><input type="checkbox" id="engine"><span>Claude</span></label>
-    <button type="button" class="icon" id="chat-speak" aria-pressed="false" data-i18n-title="chat.speak" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z" fill="currentColor"/></svg></button>
-    <button type="button" class="icon" id="chat-voice" data-i18n-title="chat.voice" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z" fill="currentColor"/></svg></button>
-    <button type="button" class="icon" id="chat-clear" data-i18n-title="chat.clear" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z" fill="currentColor"/></svg></button>
-    <button type="button" class="icon" id="chat-close" data-i18n-title="chat.close" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6Z" fill="currentColor"/></svg></button>
+    <div class="ch-main">
+      <span class="emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="e-tick" d="M24 3v5M24 40v5M3 24h5M40 24h5"/><path class="e-eye" d="M7 24Q24 9 41 24Q24 39 7 24Z"/><circle class="e-iris" cx="24" cy="24" r="6.5"/><circle class="e-pupil" cx="24" cy="24" r="2.6"/></svg></span>
+      <div class="chat-id">
+        <h2 id="chat-title">VIGIE <span class="ch-tag">CANAL 17</span></h2>
+        <p class="ch-status"><i class="ch-dot"></i><span id="chat-status" data-i18n="chat.engine.local"></span></p>
+      </div>
+      <div class="ch-tools" role="toolbar" data-i18n-aria="chat.tools" aria-label="">
+        <button type="button" class="icon" id="chat-speak" aria-pressed="false" data-i18n-title="chat.speak" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z" fill="currentColor"/></svg></button>
+        <button type="button" class="icon" id="chat-voice" data-i18n-title="chat.voice" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z" fill="currentColor"/></svg></button>
+        <button type="button" class="icon" id="chat-clear" data-i18n-title="chat.clear" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z" fill="currentColor"/></svg></button>
+      </div>
+      <button type="button" class="icon" id="chat-close" data-i18n-title="chat.close" title=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6Z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="ch-sub">
+      <span class="ch-vig" id="ch-vig"><b id="ch-vig-lvl"></b><span class="ch-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="ch-vig-txt"></span></span>
+      <label class="engine" id="engine-wrap" hidden><input type="checkbox" id="engine" role="switch"><span class="sw" aria-hidden="true"></span><span data-i18n="chat.engine.toggle">Moteur Claude</span></label>
+    </div>
   </header>
   <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
