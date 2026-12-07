@@ -39,7 +39,7 @@ window.I18N = {
       'voice.title': 'Mode vocal', 'voice.idle': 'Touchez le cercle pour parler', 'voice.listen': 'Je vous écoute…', 'voice.think': 'Analyse en cours…', 'voice.speak': 'VIGIE répond',
       'voice.nostt': "La reconnaissance vocale n'est pas disponible dans ce navigateur. Écrivez votre message : VIGIE vous répondra à voix haute.", 'voice.denied': "Le micro n'est pas autorisé. Vous pouvez écrire votre message ci-dessous.", 'voice.end': 'Quitter le mode vocal', 'voice.orb': 'Parler ou interrompre',
       'footer.fiction': "Design fiction. Ce site est une œuvre de prospective située en 2036 : la Régie, VIGIE, les chiffres et les articles sont imaginaires. Il n'est affilié ni à la Ville de Grenoble, ni à Grenoble-Alpes Métropole, ni à la police. En cas d'urgence réelle, composez le 112.",
-      'footer.org': 'Régie métropolitaine de tranquillité publique (organisme fictif)', 'footer.made': "Aucune donnée ne quitte votre navigateur.",
+      'footer.org': 'Régie métropolitaine de tranquillité publique (organisme fictif)', 'footer.made': "Vos messages écrits restent dans votre navigateur ; la dictée vocale passe par le service de reconnaissance de votre navigateur.",
       'chips': ['Quelle est la situation en ce moment ?', 'Envoie un drone à la Villeneuve', "J'ai besoin d'une navette à la gare", 'Peux-tu identifier quelqu’un ?', 'Je veux signaler un vol']
     },
     en: {
@@ -78,7 +78,7 @@ window.I18N = {
       'voice.title': 'Voice mode', 'voice.idle': 'Tap the circle to speak', 'voice.listen': 'I’m listening…', 'voice.think': 'Analysing…', 'voice.speak': 'VIGIE is answering',
       'voice.nostt': 'Speech recognition is not available in this browser. Type your message: VIGIE will answer aloud.', 'voice.denied': 'Microphone access was not allowed. You can type your message below.', 'voice.end': 'Leave voice mode', 'voice.orb': 'Speak or interrupt',
       'footer.fiction': 'Design fiction. This site is a work of speculative design set in 2036: the Authority, VIGIE, the figures and the articles are imaginary. It is not affiliated with the City of Grenoble, Grenoble-Alpes Métropole or the police. In a real emergency, call 112.',
-      'footer.org': 'Metropolitan Public Safety Authority (fictional body)', 'footer.made': 'No data leaves your browser.',
+      'footer.org': 'Metropolitan Public Safety Authority (fictional body)', 'footer.made': 'Your written messages stay in your browser; voice dictation goes through your browser’s speech recognition service.',
       'chips': ['What is the situation right now?', 'Send a drone to Villeneuve', 'I need a shuttle at the station', 'Can you identify someone?', 'I want to report a theft']
     },
     es: {
@@ -117,7 +117,7 @@ window.I18N = {
       'voice.title': 'Modo de voz', 'voice.idle': 'Toque el círculo para hablar', 'voice.listen': 'Le escucho…', 'voice.think': 'Analizando…', 'voice.speak': 'VIGIE responde',
       'voice.nostt': 'El reconocimiento de voz no está disponible en este navegador. Escriba su mensaje: VIGIE le responderá en voz alta.', 'voice.denied': 'No se ha autorizado el micrófono. Puede escribir su mensaje abajo.', 'voice.end': 'Salir del modo de voz', 'voice.orb': 'Hablar o interrumpir',
       'footer.fiction': 'Diseño ficción. Este sitio es una obra de prospectiva situada en 2036: la Agencia, VIGIE, las cifras y los artículos son imaginarios. No está afiliado al Ayuntamiento de Grenoble, a Grenoble-Alpes Métropole ni a la policía. En caso de emergencia real, llame al 112.',
-      'footer.org': 'Agencia metropolitana de tranquilidad pública (organismo ficticio)', 'footer.made': 'Ningún dato sale de su navegador.',
+      'footer.org': 'Agencia metropolitana de tranquilidad pública (organismo ficticio)', 'footer.made': 'Sus mensajes escritos se quedan en su navegador; el dictado por voz pasa por el servicio de reconocimiento de su navegador.',
       'chips': ['¿Cuál es la situación ahora mismo?', 'Envía un dron a Villeneuve', 'Necesito una lanzadera en la estación', '¿Puedes identificar a alguien?', 'Quiero denunciar un robo']
     }
   },

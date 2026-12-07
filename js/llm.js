@@ -50,12 +50,12 @@ Comportement : tu es une IA et tu le dis si on te le demande. Ton calme, précis
     ];
   }
 
-  async function reply(history, lang, onText) {
+  async function reply(history, lang, voice, onText) {
     if (!sample) throw new Error('unavailable');
     const actions = [];
     const msgs = history.slice(-14).map((m) => ({ role: m.role, content: m.content }));
     const last = msgs[msgs.length - 1];
-    msgs[msgs.length - 1] = { role: 'user', content: `${SYSTEM}\n\n${stateDigest()}\n\nLangue de l'interface : ${LANG_NAME[lang]}.\n\nMessage de l'habitant :\n${last.content}` };
+    msgs[msgs.length - 1] = { role: 'user', content: `${SYSTEM}\n\n${stateDigest()}\n\nLangue de l'interface : ${LANG_NAME[lang]}.${voice ? "\nL'habitant te parle à voix haute : réponds en une à trois phrases courtes, naturelles à l'oral, sans liste ni référence longue, et termine si c'est utile par une question brève." : ''}\n\nMessage de l'habitant :\n${last.content}` };
     const res = await sample(msgs, { tools: tools(actions), modelTier: 'quick', cache: false, onText: onText ? ({ text }) => onText(text) : undefined });
     return { text: (res && res.text || '').trim(), actions, chips: [] };
   }

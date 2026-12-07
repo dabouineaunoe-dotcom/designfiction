@@ -29,10 +29,16 @@ Deux moteurs :
 ### Mode vocal
 
 - Bouton micro : dictée d'un message.
-- Bouton « Mode vocal » : conversation mains libres (écoute → réponse → lecture à voix haute → nouvelle écoute).
-- Bouton haut-parleur : lecture automatique des réponses.
+- Bouton « Mode vocal » : conversation mains libres. Un signal sonore indique quand parler ; VIGIE répond en deux ou trois phrases, puis réécoute d'elle-même. Toucher le cercle pendant qu'elle parle lui coupe la parole ; le toucher pendant l'écoute valide tout de suite.
+- Bouton haut-parleur : lecture automatique des réponses écrites.
 
-La reconnaissance utilise la Web Speech API du navigateur (Chrome, Edge, Safari) ; la synthèse utilise `speechSynthesis` avec une voix de la langue de la réponse. Dans un artefact Claude, la dictée et la voix de Claude sont utilisées quand elles sont proposées. Sous Firefox, la reconnaissance vocale n'existe pas : on écrit, VIGIE répond à voix haute.
+La fin de parole est détectée par le site lui-même (`js/voice.js`) : coupure après environ 1,2 s de vrai silence, davantage si la phrase s'arrête sur un mot en suspens (« à la… », « et… »), reprise automatique si le navigateur interrompt l'écoute, arrêt après 9 s sans un mot. VIGIE reprend aussi la parole quand une unité demandée arrive sur place.
+
+La reconnaissance utilise la Web Speech API du navigateur (Chrome, Edge, Safari) et la synthèse `speechSynthesis` : aucun coût. Sous Chrome, le son dicté est transcrit par le service de reconnaissance du navigateur. Sous Firefox, la reconnaissance n'existe pas : on écrit, VIGIE répond à voix haute. Dans un artefact Claude, le micro passe par la dictée de Claude, et la voix de Claude n'est utilisée que si la case « Claude » est cochée.
+
+### Coût
+
+Le moteur embarqué et la voix du navigateur ne font aucun appel à un service d'IA : pas de clé, pas de quota, pas de facture. Seule la case « Claude » (visible uniquement dans un artefact Claude) fait appel à Claude, sur le compte de la personne qui regarde la page ; elle est décochée par défaut.
 
 ## Lancer le site
 

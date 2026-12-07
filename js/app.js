@@ -447,6 +447,7 @@
       box.innerHTML = `<div class="row"><span class="lbl"></span><b>${esc(u.id)}</b></div><div class="bar"><i></i></div><div class="row"><span class="st"></span><b class="eta"></b></div><button type="button">&gt; ${esc(T('chat.map'))}</button>`;
       bubble.appendChild(box);
       $('button', box).addEventListener('click', () => { highlight(u.id, a.sector); if (window.innerWidth < 600) closeChat(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      if (!a.quiet) watched.set(a.inc || u.id, true);
       const tr = { box, unit: u, inc: a.inc, start: Math.max(1, a.inc ? (Sim.incidents.find((i) => i.id === a.inc) || {}).eta || Sim.unitEta(u) : Sim.unitEta(u)) };
       trackers.push(tr); updateTracker(tr);
       highlight(u.id, a.sector);
@@ -483,6 +484,35 @@
     return done;
   }
 
+  // À l'oral, on ne lit pas un paragraphe : deux ou trois phrases, sans les listes.
+  function spoken(text) {
+    const flat = text.split('\n').filter((l) => !l.trim().startsWith('·')).join(' ')
+      .replace(/\s*\(GRE-36-\d+\)/g, '').replace(/,?\s*(sous la référence|référence|logged as|reference|con la referencia|referencia)\s+GRE-36-\d+/gi, '');
+    const parts = (flat.match(/[^.!?]+[.!?]+(\s|$)/g) || [flat]).map((x) => x.trim()).filter(Boolean);
+    const last = parts[parts.length - 1], ask = parts.length > 1 && /\?$/.test(last) ? last : '';
+    let out = '';
+    for (const x of ask ? parts.slice(0, -1) : parts) { if (out && (out + ' ' + x).length > (ask ? 170 : 230)) break; out += (out ? ' ' : '') + x; }
+    return (out + (ask ? ' ' + ask : '')).trim() || flat;
+  }
+  const speakLocale = (l) => I.locale[l && I.locale[l] ? l : Agent.lang] || loc();
+  // VIGIE reprend la parole d'elle-même quand une unité demandée arrive
+  const watched = new Map(), pendingNews = [];
+  function announce(text) {
+    if (!text || !started) return;
+    if (busy) { pendingNews.push(text); return; }
+    addBot(text, {}); history.push({ role: 'assistant', content: text });
+    if (voiceMode) {
+      const st = voice.dataset.state;
+      if (st === 'speaking') return;
+      if (st === 'listening') { if ($('#voice-heard').textContent.trim()) return; Voice.cancelListening(); }
+      $('#voice-said').textContent = text; setVoiceState('speaking'); Voice.speak(spoken(text), speakLocale(), afterSpeech);
+    } else if (speakOn) Voice.speak(spoken(text), speakLocale());
+  }
+  Sim.on('log', (e) => {
+    if ((e.kind === 'onscene' || e.kind === 'resolved') && watched.has(e.inc)) { if (e.kind === 'resolved') watched.delete(e.inc); announce(Agent.event(e.kind, e)); }
+    else if (e.kind === 'boarded' && watched.has(e.unit)) { watched.delete(e.unit); announce(Agent.event('boarded', e)); }
+  });
+
   async function send(text) {
     text = (text || '').trim(); if (!text || busy) return;
     busy = true; input.value = ''; autosize();
@@ -495,19 +525,20 @@
     let r = null;
     if (useLLM && LLM.available) {
       try {
-        r = await LLM.reply(history, lang, (partial) => { if (!streamed) { wait.d.remove(); streamed = bubble('bot typing', 'VIGIE'); } streamed.x.textContent = partial; scroll(); });
+        r = await LLM.reply(history, lang, voiceMode, (partial) => { if (!streamed) { wait.d.remove(); streamed = bubble('bot typing', 'VIGIE'); } streamed.x.textContent = partial; scroll(); });
         if (!r.text) r = null; else { Agent.understand(text, lang); r.lang = Agent.lang; }
       } catch (e) { r = null; if (streamed) { streamed.d.remove(); streamed = null; } }
     }
-    if (!r) { await new Promise((res) => setTimeout(res, 380 + Math.min(900, text.length * 12))); r = Agent.reply(text, lang); }
+    if (!r) { await new Promise((res) => setTimeout(res, voiceMode ? 160 : 380 + Math.min(900, text.length * 12))); r = Agent.reply(text, lang); }
     wait.d.remove();
     if (streamed) streamed.d.classList.remove('typing');
     addBot(r.text, r, streamed);
     history.push({ role: 'assistant', content: r.text });
     busy = false;
-    const sayLang = I.locale[r.lang && I.locale[r.lang] ? r.lang : Agent.lang] || loc();
-    if (voiceMode) { $('#voice-said').textContent = r.text; setVoiceState('speaking'); Voice.speak(r.text, sayLang, afterSpeech); }
+    const sayLang = speakLocale(r.lang);
+    if (voiceMode) { const say = spoken(r.text); $('#voice-said').textContent = say; setVoiceState('speaking'); Voice.speak(say, sayLang, afterSpeech); }
     else if (speakOn) Voice.speak(r.text, sayLang);
+    if (pendingNews.length) setTimeout(() => { if (!busy && pendingNews.length) announce(pendingNews.shift()); }, voiceMode ? 4000 : 1500);
   }
   $('#composer').addEventListener('submit', (e) => { e.preventDefault(); send(input.value); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input.value); } });
@@ -518,10 +549,10 @@
   const engineWrap = $('#engine-wrap'), engine = $('#engine');
   LLM.ready.then((s) => {
     if (!s) { useLLM = false; return; }
-    engineWrap.hidden = false; engine.checked = useLLM;
+    engineWrap.hidden = false; engine.checked = useLLM; Voice.preferHostVoice = useLLM;
     $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local');
   });
-  engine.addEventListener('change', () => { useLLM = engine.checked; store.set('vigie.engine', useLLM ? 'claude' : 'local'); $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local'); });
+  engine.addEventListener('change', () => { useLLM = engine.checked; Voice.preferHostVoice = useLLM; store.set('vigie.engine', useLLM ? 'claude' : 'local'); $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local'); });
 
   /* ------------------------------------------------------------ dictée et mode vocal */
   const micBtn = $('#mic');
@@ -553,26 +584,30 @@
   function stopVoice() {
     if (!voiceMode) return;
     voiceMode = false; voice.hidden = true; $('#chat-voice').setAttribute('aria-pressed', 'false');
-    Voice.stopListening(); Voice.stopSpeaking();
+    Voice.cancelListening(); Voice.stopSpeaking();
   }
-  function listenNow() {
+  function listenNow(auto) {
     Voice.stopSpeaking();
     setVoiceState('listening'); $('#voice-heard').textContent = '';
-    Voice.listen(loc(), (t) => { $('#voice-heard').textContent = t; }, (t, err) => {
+    if (!auto) Voice.cue('listen');
+    Voice.listen(loc(), (t) => { if (voiceMode) $('#voice-heard').textContent = t; }, (t, err) => {
       if (!voiceMode) return;
-      if (t) { $('#voice-heard').textContent = '« ' + t + ' »'; send(t); }
-      else { setVoiceState('idle'); if (err === 'denied' || err === 'unsupported') $('#voice-state').textContent = T(err === 'denied' ? 'voice.denied' : 'voice.nostt'); }
+      if (t) { Voice.cue('heard'); $('#voice-heard').textContent = '« ' + t + ' »'; send(t); return; }
+      setVoiceState('idle');
+      if (!auto && (err === 'denied' || err === 'unsupported')) $('#voice-state').textContent = T(err === 'denied' ? 'voice.denied' : 'voice.nostt');
     });
   }
   function afterSpeech() {
     if (!voiceMode) return;
-    // la dictée Claude exige un geste ; l'API du navigateur peut relancer l'écoute seule
-    if (Voice.canListen && !Voice.usesDictation) listenNow(); else setVoiceState('idle');
+    if (!Voice.canListen) { setVoiceState('idle'); return; }
+    // courte pause : le micro ne doit pas capter la fin de la voix de VIGIE
+    setVoiceState('idle');
+    setTimeout(() => { if (voiceMode && voice.dataset.state === 'idle' && !busy) { Voice.cue('listen'); listenNow(true); } }, 350);
   }
   $('#orb').addEventListener('click', () => {
     const st = voice.dataset.state;
-    if (st === 'listening') Voice.stopListening();
-    else if (st === 'speaking') { Voice.stopSpeaking(); listenNow(); }
+    if (st === 'listening') Voice.stopListening();                      // « j'ai fini »
+    else if (st === 'speaking') { Voice.stopSpeaking(); listenNow(); }  // couper la parole à VIGIE
     else if (st === 'idle') { if (Voice.canListen) listenNow(); }
   });
   $('#chat-voice').addEventListener('click', () => { if (voiceMode) stopVoice(); else startVoiceMode(true); });
