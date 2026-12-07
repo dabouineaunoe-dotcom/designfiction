@@ -1,0 +1,56 @@
+# VIGIE · Grenoble 2036
+
+Site de **design fiction** : le portail public de la « Régie métropolitaine de tranquillité publique » de Grenoble en 2036, où un agent d'intelligence artificielle, **VIGIE**, coordonne des drones d'observation, des robots d'assistance, des navettes électriques autonomes et un système de reconnaissance faciale encadré par le juge.
+
+Organisme, chiffres, articles et unités sont imaginaires. Le site n'est affilié à aucune institution réelle.
+
+## Ce que contient le site
+
+- **En direct** : une carte opérationnelle de Grenoble (Isère, Drac, Bastille, onze secteurs) où se déplacent 12 drones Martinet, 6 robots Cairn et 8 navettes Nava ; des interventions apparaissent, sont affectées, traitées et closes. Fil des interventions et trois vues aériennes floutées à la source.
+- **Dispositifs** : drones policiers, robots, navettes autonomes, reconnaissance faciale, avec leurs limites.
+- **Actualités** : six articles datés de 2036 (bilan des drones, retour accompagné de nuit, essai contesté des robots à la Villeneuve, autorisations judiciaires de reconnaissance faciale, Conseil citoyen tiré au sort, panne et biais révélés par un audit).
+- **Vos droits** : durées de conservation, accès, contestation.
+- **VIGIE**, l'agent conversationnel, à l'écrit et à la voix.
+
+## L'agent VIGIE
+
+Deux moteurs :
+
+1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français, l'anglais et l'espagnol (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
+2. **Moteur étendu** (`js/llm.js`), facultatif : quand la page est ouverte comme artefact Claude, une case « Claude » apparaît dans l'en-tête de la conversation. VIGIE répond alors avec Claude, avec le même cadre et des outils qui agissent sur la même simulation. En cas d'échec, le moteur embarqué prend le relais.
+
+### Mode vocal
+
+- Bouton micro : dictée d'un message.
+- Bouton « Mode vocal » : conversation mains libres (écoute → réponse → lecture à voix haute → nouvelle écoute).
+- Bouton haut-parleur : lecture automatique des réponses.
+
+La reconnaissance utilise la Web Speech API du navigateur (Chrome, Edge, Safari) ; la synthèse utilise `speechSynthesis` avec une voix de la langue de la réponse. Dans un artefact Claude, la dictée et la voix de Claude sont utilisées quand elles sont proposées. Sous Firefox, la reconnaissance vocale n'existe pas : on écrit, VIGIE répond à voix haute.
+
+## Lancer le site
+
+Aucune dépendance, aucune compilation. Servir le dossier en HTTP (le micro exige `https://` ou `localhost`) :
+
+```bash
+python3 -m http.server 8000
+```
+
+puis ouvrir <http://localhost:8000>. Pour le publier, GitHub Pages sur la branche suffit.
+
+## Structure
+
+```
+index.html          page, illustration d'ouverture
+css/style.css       mise en forme, responsive (téléphone → grand écran)
+js/i18n.js          textes FR / EN / ES, articles, fiches, tableau des droits
+js/sim.js           simulation de la ville : unités, incidents, délais
+js/agent.js         moteur conversationnel embarqué de VIGIE
+js/llm.js           moteur étendu facultatif (Claude, dans un artefact)
+js/voice.js         reconnaissance et synthèse vocales
+js/app.js           carte, caméras, contenus, conversation, mode vocal
+assets/img/*.svg    illustrations
+```
+
+## Ajouter une langue
+
+Ajouter la clé dans `I18N.langs` et `I18N.locale`, traduire `I18N.ui`, les champs `{fr, en, es}` des contenus, puis les réponses et quelques mots-outils dans `js/agent.js`.

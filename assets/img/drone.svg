@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <style>
+    .hover{animation:hover 6s ease-in-out infinite}
+    .blink{animation:blink 2.4s ease-in-out infinite}
+    @keyframes hover{50%{transform:translateY(-4px)}}
+    @keyframes blink{50%{opacity:.3}}
+    @media (prefers-reduced-motion:reduce){.hover,.blink{animation:none}}
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16191c"/>
+      <stop offset=".42" stop-color="#3b4650"/>
+      <stop offset="1" stop-color="#e9a37c"/>
+    </linearGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#d5dbe0" stop-opacity=".07"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#2f5bff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#2f5bff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="body"><rect x="326" y="112" width="148" height="56" rx="28"/></clipPath>
+    <rect id="w" width="7" height="10" fill="#ffd9a0"/>
+    <g id="duct">
+      <path d="M-62 0v14a62 15 0 0 0 124 0V0z" fill="#3b4650"/>
+      <path d="M0 29a62 15 0 0 0 62-15V0H0z" fill="#232a31"/>
+      <ellipse rx="62" ry="15" fill="#8a97a3"/>
+      <ellipse rx="52" ry="11" fill="#16191c"/>
+      <ellipse rx="49" ry="9.5" fill="#d5dbe0" opacity=".2"/>
+      <ellipse rx="26" ry="5" fill="#d5dbe0" opacity=".16"/>
+      <ellipse rx="61.4" ry="14.4" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".6"/>
+      <ellipse rx="6" ry="2.4" fill="#8a97a3"/>
+    </g>
+    <g id="ped"><circle cy="-23" r="3.4"/><rect x="-4" y="-19" width="8" height="19" rx="3.5"/></g>
+  </defs>
+
+  <!-- sky, stars -->
+  <rect width="800" height="500" fill="#16191c"/>
+  <rect width="800" height="340" fill="url(#sky)"/>
+  <g fill="#d5dbe0" opacity=".55">
+    <circle cx="62" cy="44" r="1.1"/><circle cx="148" cy="92" r=".9"/><circle cx="236" cy="30" r="1"/>
+    <circle cx="512" cy="48" r=".9"/><circle cx="634" cy="26" r="1.2"/><circle cx="716" cy="84" r=".9"/><circle cx="768" cy="38" r="1"/>
+  </g>
+
+  <!-- Belledonne range -->
+  <g transform="translate(0 22)">
+    <path d="M0 420V272l38-22 24 12 42-48 24 22 32-31 36 35 32-18 48-46 28 30 28-14 36 40 36-28 44-36 28 32 32-14 38 40 38-30 34 34 38-28 38 38 42-22 36 32 28-12v182z" fill="#3b4650"/>
+    <path d="M104 214l24 22 20 114h-24l-28-70 14-40zM276 176l28 30 20 144h-24l-28-70 14-40zM448 168l28 32 20 150h-24l-28-70 14-40zM584 196l34 34 14 120h-24l-28-70 14-40zM656 202l38 38 6 110h-20l-28-70 14-40z" fill="#232a31" opacity=".5"/>
+    <path d="M104 214l16 15-7-2-6 9-7-7-6 5-4-4zM160 205l16 15.5-8-1.5-6 9-7-7-6 5-5-5.5zM276 176l20 21.5-9-2.5-6 11-8-9-8 7-5-8-6 1zM332 192l14 15.5-7-2.5-5 7-7-8-6 3-5-7zM448 168l18 20.5-8-1.5-6 11-8-9-8 7-5-8-7-.5zM508 186l16 17-8-3-6 8-7-9-6 3-5-9zM584 196l14 14-7-2-5 8-7-7-7 5-6-4zM656 202l14 14-7-2-6 8-7-8-6 4-4-4zM736 218l14 12.5-7-2.5-5 7-7-7-7 3-6-3.5z" fill="#d5dbe0"/>
+    <path d="M104 214l16 15-7-2-6 9zM160 205l16 15.5-8-1.5-6 9zM276 176l20 21.5-9-2.5-6 11zM332 192l14 15.5-7-2.5-5 7zM448 168l18 20.5-8-1.5-6 11zM508 186l16 17-8-3-6 8zM584 196l14 14-7-2-5 8zM656 202l14 14-7-2-6 8zM736 218l14 12.5-7-2.5-5 7z" fill="#8a97a3"/>
+  </g>
+
+  <!-- mid rooftops -->
+  <path d="M0 500V338h64v-18h70v30h36v-48h84v36h40v-22h64v44h84v-30h58v22h36v-52h84v40h40v-24h72v34h68v150z" fill="#232a31"/>
+  <g fill="#16191c" opacity=".42">
+    <rect x="110" y="320" width="24" height="180"/><rect x="230" y="302" width="24" height="198"/><rect x="334" y="316" width="24" height="184"/>
+    <rect x="476" y="330" width="24" height="170"/><rect x="596" y="300" width="24" height="200"/><rect x="708" y="316" width="24" height="184"/>
+  </g>
+  <path d="M0 338h64M64 320h70M170 302h84M294 316h64M442 330h58M536 300h84M660 316h72" stroke="#8a97a3" stroke-width="1.5" opacity=".6"/>
+  <path d="M196 302v-20M572 300v-22M318 316v-10h14v10M686 316v-12" stroke="#232a31" stroke-width="3" fill="none"/>
+  <use href="#w" x="20" y="356"/><use href="#w" x="78" y="336"/><use href="#w" x="94" y="358"/><use href="#w" x="182" y="320"/>
+  <use href="#w" x="212" y="342"/><use href="#w" x="196" y="366"/><use href="#w" x="304" y="334"/><use href="#w" x="320" y="356"/>
+  <use href="#w" x="452" y="348"/><use href="#w" x="466" y="372"/><use href="#w" x="548" y="318"/><use href="#w" x="574" y="340"/>
+  <use href="#w" x="556" y="364"/><use href="#w" x="672" y="334"/><use href="#w" x="690" y="358"/><use href="#w" x="748" y="368"/>
+
+  <!-- street between the front blocks -->
+  <rect x="250" y="440" width="300" height="60" fill="#3b4650"/>
+  <path d="M356 440h88l80 60H276z" fill="#232a31"/>
+  <path d="M400 444v56" stroke="#8a97a3" stroke-width="2.5" stroke-dasharray="7 9" opacity=".6"/>
+  <path d="M0 500V408h96v-22h120v40h44v74zM800 500V398h-70v20h-90v-26h-70v38h-34v70z" fill="#16191c"/>
+  <path d="M0 408h96M96 386h120M216 426h44M570 392h70M640 418h90M730 398h70M536 430h34" stroke="#3b4650" stroke-width="1.5"/>
+  <use href="#w" x="22" y="430"/><use href="#w" x="46" y="430"/><use href="#w" x="122" y="408"/><use href="#w" x="178" y="442"/>
+  <use href="#w" x="112" y="468"/><use href="#w" x="592" y="414"/><use href="#w" x="664" y="442"/><use href="#w" x="758" y="420"/><use href="#w" x="700" y="466"/>
+
+  <!-- observation light -->
+  <path d="M394 192h12l72 284H322z" fill="url(#cone)"/>
+  <ellipse cx="400" cy="476" rx="78" ry="12" fill="#d5dbe0" opacity=".34"/>
+  <g fill="#16191c"><use href="#ped" x="384" y="480"/><use href="#ped" transform="translate(414 484) scale(.9)"/></g>
+
+  <!-- drone -->
+  <g class="hover">
+    <path d="M352 128l-48-14M448 128l48-14" stroke="#3b4650" stroke-width="8" stroke-linecap="round"/>
+    <use href="#duct" transform="translate(304 112) scale(.78)"/>
+    <use href="#duct" transform="translate(496 112) scale(.78)"/>
+    <path d="M352 165l-12 24h-12M448 165l12 24h12" stroke="#3b4650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect x="393" y="164" width="14" height="12" fill="#3b4650"/>
+    <circle cx="400" cy="186" r="13" fill="#232a31"/>
+    <path d="M388.5 181a13 13 0 0 1 11.5-8" stroke="#8a97a3" stroke-width="1.3" fill="none"/>
+    <circle cx="400" cy="189" r="6.5" fill="#16191c" stroke="#8a97a3" stroke-width="1.4"/>
+    <circle cx="397.6" cy="186.6" r="1.7" fill="#d5dbe0"/>
+    <g clip-path="url(#body)">
+      <rect x="326" y="112" width="148" height="56" fill="#d5dbe0"/>
+      <rect x="326" y="147" width="148" height="21" fill="#8a97a3"/>
+      <rect x="326" y="138" width="148" height="8" fill="#2f5bff"/>
+    </g>
+    <path d="M354 113.2h92" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="376" y="120" width="48" height="11" rx="5.5" fill="#232a31"/>
+    <circle cx="386" cy="125.5" r="1.8" fill="#8a97a3"/>
+    <path d="M346 150l-78 10M454 150l78 10" stroke="#3b4650" stroke-width="9" stroke-linecap="round"/>
+    <path d="M346 147.5l-78 10M454 147.5l78 10" stroke="#8a97a3" stroke-width="1.3" stroke-linecap="round"/>
+    <use href="#duct" x="258" y="158"/>
+    <use href="#duct" x="542" y="158"/>
+    <g class="blink">
+      <circle cx="197" cy="166" r="11" fill="url(#halo)"/><circle cx="603" cy="166" r="11" fill="url(#halo)"/>
+      <circle cx="197" cy="166" r="3.4" fill="#2f5bff"/><circle cx="603" cy="166" r="3.4" fill="#2f5bff"/>
+    </g>
+  </g>
+</svg>

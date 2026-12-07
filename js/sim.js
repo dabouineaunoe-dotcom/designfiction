@@ -1,0 +1,224 @@
+/* VIGIE — simulation de la ville (design fiction, Grenoble 2036).
+   Tout tourne dans le navigateur : unités, incidents, journal. */
+(function () {
+  'use strict';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  const SECTORS = [
+    { id: 'presquile', x: 215, y: 120, short: "Presqu'île", name: { fr: "Presqu'île scientifique", en: "Presqu'île science district", es: "Presqu'île científica" }, alias: ['presqu ile', 'presquile', 'minatec', 'polygone', 'synchrotron', 'cea'] },
+    { id: 'gare', x: 300, y: 265, short: 'Gare', name: { fr: 'Gare – Europole', en: 'Station – Europole', es: 'Estación – Europole' }, alias: ['gare', 'europole', 'station', 'train station', 'railway', 'estacion'] },
+    { id: 'saintbruno', x: 285, y: 370, short: 'St-Bruno', name: { fr: 'Saint-Bruno – Berriat', en: 'Saint-Bruno – Berriat', es: 'Saint-Bruno – Berriat' }, alias: ['saint bruno', 'st bruno', 'berriat'] },
+    { id: 'centre', x: 455, y: 300, short: 'Centre', name: { fr: 'Hyper-centre', en: 'City centre', es: 'Centro ciudad' }, alias: ['hyper centre', 'hypercentre', 'centre ville', 'centre', 'city centre', 'city center', 'downtown', 'centro', 'victor hugo', 'grenette', 'notre dame', 'jardin de ville', 'felix poulat', 'vieille ville', 'old town'] },
+    { id: 'bastille', x: 440, y: 150, short: 'Bastille', name: { fr: 'Bastille', en: 'Bastille', es: 'Bastilla' }, alias: ['bastille', 'bastilla', 'bulles', 'telepherique', 'cable car', 'teleferico'] },
+    { id: 'ileverte', x: 640, y: 235, short: 'Île Verte', name: { fr: 'Île Verte', en: 'Île Verte', es: 'Île Verte' }, alias: ['ile verte', 'ileverte', 'trois tours', 'chu', 'hopital', 'hospital'] },
+    { id: 'bonne', x: 430, y: 420, short: 'Bonne', name: { fr: 'Caserne de Bonne – Championnet', en: 'Caserne de Bonne – Championnet', es: 'Caserne de Bonne – Championnet' }, alias: ['caserne de bonne', 'de bonne', 'championnet', 'hoche', 'condorcet'] },
+    { id: 'eauxclaires', x: 300, y: 520, short: 'Eaux-Claires', name: { fr: 'Eaux-Claires – Mistral', en: 'Eaux-Claires – Mistral', es: 'Eaux-Claires – Mistral' }, alias: ['eaux claires', 'mistral', 'bachelard'] },
+    { id: 'teisseire', x: 640, y: 480, short: 'Teisseire', name: { fr: 'Teisseire – Malherbe', en: 'Teisseire – Malherbe', es: 'Teisseire – Malherbe' }, alias: ['teisseire', 'malherbe', 'jouhaux', 'bajatiere'] },
+    { id: 'villeneuve', x: 500, y: 610, short: 'Villeneuve', name: { fr: 'Villeneuve – Village Olympique', en: 'Villeneuve – Olympic Village', es: 'Villeneuve – Villa Olímpica' }, alias: ['villeneuve', 'arlequin', 'village olympique', 'olympic village', 'villa olimpica', 'grand place', 'baladins'] },
+    { id: 'campus', x: 850, y: 330, short: 'Campus', name: { fr: 'Campus universitaire', en: 'University campus', es: 'Campus universitario' }, alias: ['campus', 'universite', 'university', 'universidad', 'saint martin d heres', 'fac'] }
+  ];
+  const BASE = { x: 392, y: 338 };
+
+  // Type d'incident -> gravité (1-3) et unité privilégiée
+  const TYPES = {
+    crowd: { sev: 1, unit: 'drone' }, fall: { sev: 3, unit: 'robot' }, traffic: { sev: 2, unit: 'drone' },
+    noise: { sev: 1, unit: 'robot' }, theft: { sev: 2, unit: 'drone' }, smoke: { sev: 3, unit: 'drone' },
+    lost: { sev: 2, unit: 'robot' }, vandal: { sev: 1, unit: 'drone' }, assault: { sev: 3, unit: 'drone' },
+    harass: { sev: 2, unit: 'robot' }, object: { sev: 1, unit: 'robot' }, check: { sev: 1, unit: 'drone' }
+  };
+  const AUTO_TYPES = ['crowd', 'fall', 'traffic', 'noise', 'theft', 'smoke', 'lost', 'vandal', 'object', 'traffic', 'noise', 'crowd'];
+  // 1 unité carte ≈ 6 m : drone 15 m/s, navette 8 m/s, robot 1,7 m/s
+  const SPEED = { drone: 2.5, shuttle: 1.3, robot: 0.3 };
+
+  const listeners = {};
+  const emit = (ev, data) => (listeners[ev] || []).forEach((fn) => { try { fn(data); } catch (e) { console.error(e); } });
+
+  const units = [];
+  const mk = (kind, prefix, n) => {
+    for (let i = 1; i <= n; i++) {
+      const s = pick(SECTORS);
+      units.push({
+        id: prefix + '-' + String(i).padStart(2, '0'), kind,
+        x: s.x + rnd(-40, 40), y: s.y + rnd(-40, 40), tx: s.x, ty: s.y,
+        sector: s.id, status: 'patrol', battery: Math.round(rnd(38, 98)), mission: null, wait: rnd(0, 8)
+      });
+    }
+  };
+  mk('drone', 'M', 12); mk('robot', 'C', 6); mk('shuttle', 'N', 8);
+  // quelques unités en charge au départ, pour un tableau réaliste
+  [units[10], units[11], units[17]].forEach((u) => { u.status = 'charging'; u.x = BASE.x + rnd(-8, 8); u.y = BASE.y + rnd(-8, 8); u.battery = Math.round(rnd(20, 55)); });
+
+  const incidents = [];
+  const log = [];
+  let seq = 400 + Math.floor(rnd(0, 80));
+  const stats = { resolvedToday: 41, respSum: 41 * 158, respN: 41, bioActive: 0, bioYear: 9, humanValidations: 0 };
+
+  const sector = (id) => SECTORS.find((s) => s.id === id);
+  const nearestSector = (p) => SECTORS.reduce((b, s) => (dist(p, s) < dist(p, b) ? s : b), SECTORS[0]);
+  const pushLog = (entry) => { entry.t = new Date(); log.unshift(entry); if (log.length > 60) log.pop(); emit('log', entry); };
+
+  function freeUnits(kind) { return units.filter((u) => u.kind === kind && u.status === 'patrol' && u.battery > 22); }
+  function nearest(kind, p) {
+    const f = freeUnits(kind);
+    if (!f.length) return null;
+    return f.reduce((b, u) => (dist(u, p) < dist(b, p) ? u : b), f[0]);
+  }
+  const etaOf = (u, p) => Math.max(8, Math.round(dist(u, p) / SPEED[u.kind]));
+
+  function assign(inc) {
+    const pref = TYPES[inc.type].unit;
+    let u = nearest(pref, inc);
+    // un robot trop loin est remplacé par un drone (plus vite encore si c'est grave)
+    if (u && u.kind === 'robot' && etaOf(u, inc) > (inc.sev === 3 ? 150 : 420)) { const d = nearest('drone', inc); if (d && etaOf(d, inc) < etaOf(u, inc)) u = d; }
+    if (!u) u = nearest('drone', inc) || nearest('robot', inc);
+    if (!u) return null;
+    u.status = 'mission'; u.mission = inc.id; u.tx = inc.x; u.ty = inc.y; u.sector = inc.sector;
+    inc.unitId = u.id; inc.status = 'assigned'; inc.eta = etaOf(u, inc); inc.assignedAt = Date.now();
+    pushLog({ kind: 'assigned', inc: inc.id, type: inc.type, sector: inc.sector, unit: u.id, eta: inc.eta });
+    return u;
+  }
+
+  function report(type, sectorId, source) {
+    const s = sector(sectorId) || pick(SECTORS);
+    if (!TYPES[type]) type = 'check';
+    const inc = {
+      id: 'GRE-36-' + String(++seq).padStart(4, '0'), type, sev: TYPES[type].sev, sector: s.id,
+      x: s.x + rnd(-34, 34), y: s.y + rnd(-30, 30), t: new Date(), status: 'new', unitId: null, eta: null,
+      source: source || 'sensor', human: TYPES[type].sev === 3
+    };
+    incidents.unshift(inc);
+    if (incidents.length > 40) incidents.pop();
+    pushLog({ kind: 'new', inc: inc.id, type, sector: s.id, source: inc.source, sev: inc.sev });
+    if (inc.human) stats.humanValidations++;
+    assign(inc);
+    emit('change');
+    return inc;
+  }
+
+  // Demande de passage d'une unité (drone ou robot) dans un secteur
+  function dispatch(kind, sectorId) {
+    const s = sector(sectorId);
+    if (!s || (kind !== 'drone' && kind !== 'robot')) return null;
+    const probe = { x: s.x, y: s.y };
+    if (!nearest(kind, probe)) return { queued: true };
+    const inc = report('check', sectorId, 'citizen');
+    const u = units.find((x) => x.id === inc.unitId);
+    return u ? { unit: u, eta: inc.eta, incident: inc } : { queued: true };
+  }
+
+  function requestShuttle(sectorId) {
+    const s = sector(sectorId);
+    if (!s) return null;
+    const u = nearest('shuttle', s);
+    if (!u) return { queued: true };
+    u.status = 'escort'; u.tx = s.x + rnd(-12, 12); u.ty = s.y + rnd(-12, 12); u.sector = s.id; u.mission = 'pickup';
+    const eta = etaOf(u, { x: u.tx, y: u.ty });
+    pushLog({ kind: 'shuttle', sector: s.id, unit: u.id, eta });
+    emit('change');
+    return { unit: u, eta };
+  }
+
+  function step(dt) {
+    units.forEach((u) => {
+      if (u.status === 'charging') {
+        u.battery = Math.min(100, u.battery + 1.4 * dt);
+        if (u.battery >= 96) { u.status = 'patrol'; u.wait = 0; }
+        return;
+      }
+      u.battery = Math.max(4, u.battery - (u.kind === 'drone' ? 0.045 : 0.015) * dt);
+      const d = Math.hypot(u.tx - u.x, u.ty - u.y);
+      const v = SPEED[u.kind] * dt;
+      if (d > v) { u.x += ((u.tx - u.x) / d) * v; u.y += ((u.ty - u.y) / d) * v; return; }
+      u.x = u.tx; u.y = u.ty;
+      if (u.status === 'mission') {
+        const inc = incidents.find((i) => i.id === u.mission);
+        if (inc && inc.status === 'assigned') {
+          inc.status = 'onscene'; inc.arrivedAt = Date.now(); inc.hold = rnd(70, 180);
+          const resp = Math.round((inc.arrivedAt - inc.t.getTime()) / 1000);
+          stats.respSum += Math.max(resp, 40); stats.respN++;
+          u.status = 'onscene';
+          pushLog({ kind: 'onscene', inc: inc.id, type: inc.type, sector: inc.sector, unit: u.id });
+          emit('change');
+        } else if (!inc) { u.status = 'patrol'; u.mission = null; }
+      } else if (u.status === 'onscene') {
+        const inc = incidents.find((i) => i.id === u.mission);
+        if (inc) { inc.hold -= dt; if (inc.hold <= 0) { inc.status = 'resolved'; inc.closedAt = new Date(); stats.resolvedToday++; pushLog({ kind: 'resolved', inc: inc.id, type: inc.type, sector: inc.sector, unit: u.id }); u.status = 'patrol'; u.mission = null; u.wait = 2; emit('change'); } }
+        else { u.status = 'patrol'; u.mission = null; }
+      } else if (u.status === 'escort') {
+        if (u.mission === 'pickup') { u.mission = 'ride'; const dest = pick(SECTORS.filter((s) => s.id !== u.sector)); u.tx = dest.x + rnd(-15, 15); u.ty = dest.y + rnd(-15, 15); u.sector = dest.id; pushLog({ kind: 'boarded', unit: u.id, sector: dest.id }); }
+        else { u.status = 'patrol'; u.mission = null; u.wait = 3; }
+        emit('change');
+      } else if (u.status === 'return') {
+        u.status = 'charging'; emit('change');
+      } else {
+        // patrouille : petite pause puis nouveau point
+        u.wait -= dt;
+        if (u.wait > 0) return;
+        if (u.battery < 22) { u.status = 'return'; u.tx = BASE.x + rnd(-8, 8); u.ty = BASE.y + rnd(-8, 8); emit('change'); return; }
+        const cur = sector(u.sector) || SECTORS[0];
+        const near = SECTORS.filter((s) => dist(s, cur) < (u.kind === 'robot' ? 170 : 420));
+        const s = Math.random() < 0.55 ? cur : pick(near);
+        const r = u.kind === 'shuttle' ? 22 : 48;
+        u.sector = s.id; u.tx = s.x + rnd(-r, r); u.ty = s.y + rnd(-r, r); u.wait = rnd(2, 9);
+      }
+    });
+    // incidents sans unité : nouvelle tentative
+    incidents.filter((i) => i.status === 'new').forEach(assign);
+    incidents.filter((i) => i.status === 'assigned').forEach((i) => { const u = units.find((x) => x.id === i.unitId); if (u) i.eta = etaOf(u, i); });
+  }
+
+  let nextAuto = rnd(9, 16);
+  let last = Date.now();
+  function tick() {
+    const now = Date.now();
+    const dt = Math.min(2, (now - last) / 1000); last = now;
+    step(dt);
+    nextAuto -= dt;
+    const active = incidents.filter((i) => i.status !== 'resolved').length;
+    if (nextAuto <= 0) { if (active < 6) report(pick(AUTO_TYPES), pick(SECTORS).id, 'sensor'); nextAuto = rnd(16, 34); }
+    emit('tick');
+  }
+
+  // état initial : la ville est déjà « en cours de journée »
+  function seed() {
+    report('crowd', 'centre', 'sensor'); report('traffic', 'gare', 'sensor'); report('noise', 'saintbruno', 'citizen'); report('lost', 'campus', 'sensor');
+    const olds = [['object', 'ileverte', 9], ['vandal', 'villeneuve', 17], ['fall', 'bonne', 26], ['theft', 'centre', 38]];
+    olds.forEach(([type, sid, min]) => {
+      const s = sector(sid);
+      incidents.push({ id: 'GRE-36-' + String(seq - 10 - min).padStart(4, '0'), type, sev: TYPES[type].sev, sector: sid, x: s.x, y: s.y, t: new Date(Date.now() - min * 60000), status: 'resolved', unitId: pick(units.filter((u) => u.kind !== 'shuttle')).id, source: 'sensor', human: TYPES[type].sev === 3, closedAt: new Date(Date.now() - (min - 4) * 60000) });
+    });
+    for (let i = 0; i < 90; i++) step(1);
+  }
+  seed();
+
+  const count = (kind, pred) => units.filter((u) => u.kind === kind && pred(u)).length;
+  function summary() {
+    const act = incidents.filter((i) => i.status !== 'resolved');
+    return {
+      active: act.length,
+      critical: act.filter((i) => i.sev === 3).length,
+      dronesAir: count('drone', (u) => u.status !== 'charging'), dronesTotal: 12,
+      dronesMission: count('drone', (u) => u.status === 'mission' || u.status === 'onscene'),
+      robotsOut: count('robot', (u) => u.status !== 'charging'), robotsTotal: 6,
+      shuttlesOn: count('shuttle', (u) => u.status !== 'charging'), shuttlesTotal: 8,
+      shuttlesEscort: count('shuttle', (u) => u.status === 'escort'),
+      avgResp: Math.round(stats.respSum / stats.respN), resolvedToday: stats.resolvedToday,
+      bioActive: stats.bioActive, bioYear: stats.bioYear
+    };
+  }
+  function sectorInfo(id) {
+    const act = incidents.filter((i) => i.sector === id && i.status !== 'resolved');
+    const here = units.filter((u) => nearestSector(u).id === id && u.status !== 'charging');
+    const level = act.some((i) => i.sev === 3) ? 2 : act.length ? 1 : 0;
+    return { level, incidents: act, units: here };
+  }
+
+  window.Sim = {
+    SECTORS, BASE, TYPES, units, incidents, log, stats,
+    sector, nearestSector, report, unitEta(u) { return Math.round(Math.hypot(u.tx - u.x, u.ty - u.y) / SPEED[u.kind]); }, dispatch, requestShuttle, summary, sectorInfo,
+    on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    start() { last = Date.now(); setInterval(tick, 500); }
+  };
+})();
