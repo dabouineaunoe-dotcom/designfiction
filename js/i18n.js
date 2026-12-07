@@ -4,6 +4,11 @@ window.I18N = {
   locale: { fr: 'fr-FR', en: 'en-GB', es: 'es-ES' },
   ui: {
     fr: {
+      'hero.k': '// Régie de tranquillité publique · interface citoyenne', 'hero.t1': 'VIGIE', 'hero.t2': 'veille sur', 'hero.t3': 'Grenoble',
+      'live.k': '// Supervision en direct', 'fleet.k': '// Flotte et capteurs', 'news.k': '// Dépêches de la Régie', 'rights.k': '// Cadre légal et transparence',
+      'map.live': 'Direct', 'map.filters': 'Filtrer la carte', 'map.status': 'État', 'map.sector': 'Secteur', 'map.battery': 'Batterie', 'map.eta': 'Arrivée', 'map.sev': 'Gravité', 'map.unit': 'Unité', 'map.time': 'Ouverte à', 'map.ask': 'Demander à VIGIE', 'map.close': 'Fermer',
+      'us.patrol': 'En patrouille', 'us.mission': 'En route', 'us.onscene': 'Sur place', 'us.charging': 'En charge', 'us.escort': 'Retour accompagné', 'us.return': 'Retour base',
+      'chat.you': 'Vous', 'chat.alert': 'VIGIE · priorité',
       'skip': 'Aller au contenu',
       'brand.sub': 'Régie métropolitaine de tranquillité publique · Grenoble',
       'nav.live': 'En direct', 'nav.fleet': 'Dispositifs', 'nav.news': 'Actualités', 'nav.rights': 'Vos droits', 'nav.talk': 'Parler à VIGIE',
@@ -15,7 +20,7 @@ window.I18N = {
       'hero.fiction': 'Design fiction : site imaginaire, données simulées dans votre navigateur.',
       'kpi.inc': 'Interventions en cours', 'kpi.drones': 'Drones en vol', 'kpi.robots': 'Robots en patrouille', 'kpi.shuttles': 'Navettes en service', 'kpi.bio': 'Identifications biométriques actives', 'kpi.resolved': "Interventions closes aujourd'hui",
       'live.h2': 'La carte opérationnelle, telle que VIGIE la voit',
-      'live.p': "Chaque point est une unité réelle de la flotte. Les cercles rouges sont les interventions ouvertes. Touchez un secteur pour demander un point de situation à VIGIE.",
+      'live.p': "Chaque symbole est une unité réelle de la flotte, chaque réticule rose une intervention ouverte. Touchez une unité ou une intervention pour sa fiche, un secteur pour un point de situation.",
       'legend.drone': 'Drone Martinet', 'legend.robot': 'Robot Cairn', 'legend.shuttle': 'Navette Nava', 'legend.incident': 'Intervention ouverte', 'legend.base': 'Centre de supervision',
       'live.feed': 'Fil des interventions', 'live.empty': 'Aucune intervention ouverte.',
       'st.new': 'Détecté', 'st.assigned': 'Unité en route', 'st.onscene': 'Sur place', 'st.resolved': 'Clos',
@@ -38,6 +43,11 @@ window.I18N = {
       'chips': ['Quelle est la situation en ce moment ?', 'Envoie un drone à la Villeneuve', "J'ai besoin d'une navette à la gare", 'Peux-tu identifier quelqu’un ?', 'Je veux signaler un vol']
     },
     en: {
+      'hero.k': '// Public Safety Authority · citizen interface', 'hero.t1': 'VIGIE', 'hero.t2': 'watches over', 'hero.t3': 'Grenoble',
+      'live.k': '// Live supervision', 'fleet.k': '// Fleet and sensors', 'news.k': '// Dispatches from the Authority', 'rights.k': '// Legal framework and transparency',
+      'map.live': 'Live', 'map.filters': 'Filter the map', 'map.status': 'Status', 'map.sector': 'District', 'map.battery': 'Battery', 'map.eta': 'Arrival', 'map.sev': 'Severity', 'map.unit': 'Unit', 'map.time': 'Opened at', 'map.ask': 'Ask VIGIE', 'map.close': 'Close',
+      'us.patrol': 'On patrol', 'us.mission': 'En route', 'us.onscene': 'On scene', 'us.charging': 'Charging', 'us.escort': 'Escorted ride', 'us.return': 'Returning to base',
+      'chat.you': 'You', 'chat.alert': 'VIGIE · priority',
       'skip': 'Skip to content',
       'brand.sub': 'Metropolitan Public Safety Authority · Grenoble',
       'nav.live': 'Live', 'nav.fleet': 'Systems', 'nav.news': 'News', 'nav.rights': 'Your rights', 'nav.talk': 'Talk to VIGIE',
@@ -49,7 +59,7 @@ window.I18N = {
       'hero.fiction': 'Design fiction: an imaginary site, with data simulated in your browser.',
       'kpi.inc': 'Open interventions', 'kpi.drones': 'Drones in flight', 'kpi.robots': 'Robots on patrol', 'kpi.shuttles': 'Shuttles in service', 'kpi.bio': 'Active biometric identifications', 'kpi.resolved': 'Interventions closed today',
       'live.h2': 'The operations map, as VIGIE sees it',
-      'live.p': 'Each dot is an actual unit of the fleet. Red circles are open interventions. Tap a district to ask VIGIE for a situation report.',
+      'live.p': 'Each symbol is an actual unit of the fleet, each pink reticle an open intervention. Tap a unit or an intervention for its record, a district for a situation report.',
       'legend.drone': 'Martinet drone', 'legend.robot': 'Cairn robot', 'legend.shuttle': 'Nava shuttle', 'legend.incident': 'Open intervention', 'legend.base': 'Supervision centre',
       'live.feed': 'Intervention feed', 'live.empty': 'No open intervention.',
       'st.new': 'Detected', 'st.assigned': 'Unit en route', 'st.onscene': 'On scene', 'st.resolved': 'Closed',
@@ -72,6 +82,11 @@ window.I18N = {
       'chips': ['What is the situation right now?', 'Send a drone to Villeneuve', 'I need a shuttle at the station', 'Can you identify someone?', 'I want to report a theft']
     },
     es: {
+      'hero.k': '// Agencia de tranquilidad pública · interfaz ciudadana', 'hero.t1': 'VIGIE', 'hero.t2': 'vela por', 'hero.t3': 'Grenoble',
+      'live.k': '// Supervisión en directo', 'fleet.k': '// Flota y sensores', 'news.k': '// Partes de la Agencia', 'rights.k': '// Marco legal y transparencia',
+      'map.live': 'Directo', 'map.filters': 'Filtrar el mapa', 'map.status': 'Estado', 'map.sector': 'Sector', 'map.battery': 'Batería', 'map.eta': 'Llegada', 'map.sev': 'Gravedad', 'map.unit': 'Unidad', 'map.time': 'Abierta a las', 'map.ask': 'Preguntar a VIGIE', 'map.close': 'Cerrar',
+      'us.patrol': 'De patrulla', 'us.mission': 'En camino', 'us.onscene': 'En el lugar', 'us.charging': 'Cargando', 'us.escort': 'Regreso acompañado', 'us.return': 'Vuelta a base',
+      'chat.you': 'Usted', 'chat.alert': 'VIGIE · prioridad',
       'skip': 'Ir al contenido',
       'brand.sub': 'Agencia metropolitana de tranquilidad pública · Grenoble',
       'nav.live': 'En directo', 'nav.fleet': 'Dispositivos', 'nav.news': 'Actualidad', 'nav.rights': 'Sus derechos', 'nav.talk': 'Hablar con VIGIE',
@@ -83,7 +98,7 @@ window.I18N = {
       'hero.fiction': 'Diseño ficción: sitio imaginario, datos simulados en su navegador.',
       'kpi.inc': 'Intervenciones en curso', 'kpi.drones': 'Drones en vuelo', 'kpi.robots': 'Robots de patrulla', 'kpi.shuttles': 'Lanzaderas en servicio', 'kpi.bio': 'Identificaciones biométricas activas', 'kpi.resolved': 'Intervenciones cerradas hoy',
       'live.h2': 'El mapa operativo, tal como lo ve VIGIE',
-      'live.p': 'Cada punto es una unidad real de la flota. Los círculos rojos son intervenciones abiertas. Toque un sector para pedir a VIGIE un parte de situación.',
+      'live.p': 'Cada símbolo es una unidad real de la flota, cada retícula rosa una intervención abierta. Toque una unidad o una intervención para ver su ficha, un sector para un parte de situación.',
       'legend.drone': 'Dron Martinet', 'legend.robot': 'Robot Cairn', 'legend.shuttle': 'Lanzadera Nava', 'legend.incident': 'Intervención abierta', 'legend.base': 'Centro de supervisión',
       'live.feed': 'Registro de intervenciones', 'live.empty': 'Ninguna intervención abierta.',
       'st.new': 'Detectado', 'st.assigned': 'Unidad en camino', 'st.onscene': 'En el lugar', 'st.resolved': 'Cerrado',

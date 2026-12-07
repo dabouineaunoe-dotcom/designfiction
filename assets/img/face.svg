@@ -6,41 +6,41 @@
   </style>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#16191c"/>
-      <stop offset=".32" stop-color="#3b4650"/>
-      <stop offset=".8" stop-color="#e9a37c"/>
+      <stop offset="0" stop-color="#0b0818"/>
+      <stop offset=".32" stop-color="#2b2552"/>
+      <stop offset=".8" stop-color="#fd00a6"/>
     </linearGradient>
     <radialGradient id="halo">
-      <stop offset="0" stop-color="#d5dbe0" stop-opacity=".2"/>
-      <stop offset="1" stop-color="#d5dbe0" stop-opacity="0"/>
+      <stop offset="0" stop-color="#e0f3f4" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#e0f3f4" stop-opacity="0"/>
     </radialGradient>
     <!-- head and shoulders, head centred on 0,0 -->
     <g id="h">
       <path d="M-96 400V132c0-32 26-44 52-50l28-10V30h32v42l28 10c26 6 52 18 52 50v268z"/>
       <ellipse rx="40" ry="46"/>
-      <path d="M0-46a40 46 0 0 1 16 88.2V72l28 10c26 6 52 18 52 50v268H0z" fill="#16191c" opacity=".24"/>
-      <path d="M-96 132c0-32 26-44 52-50l28-10M-40 0a40 46 0 0 1 40-46" fill="none" stroke="#d5dbe0" stroke-width="1.5" opacity=".42"/>
+      <path d="M0-46a40 46 0 0 1 16 88.2V72l28 10c26 6 52 18 52 50v268H0z" fill="#0b0818" opacity=".24"/>
+      <path d="M-96 132c0-32 26-44 52-50l28-10M-40 0a40 46 0 0 1 40-46" fill="none" stroke="#e0f3f4" stroke-width="1.5" opacity=".42"/>
     </g>
     <!-- anonymising mosaic, 4 x 4 blocks -->
     <g id="m">
-      <rect x="-32" y="-30" width="16" height="16" fill="#8a97a3"/><rect x="-16" y="-30" width="16" height="16" fill="#d5dbe0"/>
-      <rect y="-30" width="16" height="16" fill="#8a97a3" opacity=".7"/><rect x="16" y="-30" width="16" height="16" fill="#d5dbe0" opacity=".6"/>
-      <rect x="-32" y="-14" width="16" height="16" fill="#d5dbe0" opacity=".75"/><rect x="-16" y="-14" width="16" height="16" fill="#3b4650"/>
-      <rect y="-14" width="16" height="16" fill="#8a97a3"/><rect x="16" y="-14" width="16" height="16" fill="#16191c" opacity=".7"/>
-      <rect x="-32" y="2" width="16" height="16" fill="#8a97a3" opacity=".75"/><rect x="-16" y="2" width="16" height="16" fill="#d5dbe0"/>
-      <rect y="2" width="16" height="16" fill="#3b4650"/><rect x="16" y="2" width="16" height="16" fill="#d5dbe0" opacity=".8"/>
-      <rect x="-32" y="18" width="16" height="16" fill="#3b4650"/><rect x="-16" y="18" width="16" height="16" fill="#8a97a3"/>
-      <rect y="18" width="16" height="16" fill="#d5dbe0" opacity=".7"/><rect x="16" y="18" width="16" height="16" fill="#8a97a3" opacity=".8"/>
+      <rect x="-32" y="-30" width="16" height="16" fill="#7f86c4"/><rect x="-16" y="-30" width="16" height="16" fill="#e0f3f4"/>
+      <rect y="-30" width="16" height="16" fill="#7f86c4" opacity=".7"/><rect x="16" y="-30" width="16" height="16" fill="#e0f3f4" opacity=".6"/>
+      <rect x="-32" y="-14" width="16" height="16" fill="#e0f3f4" opacity=".75"/><rect x="-16" y="-14" width="16" height="16" fill="#2b2552"/>
+      <rect y="-14" width="16" height="16" fill="#7f86c4"/><rect x="16" y="-14" width="16" height="16" fill="#0b0818" opacity=".7"/>
+      <rect x="-32" y="2" width="16" height="16" fill="#7f86c4" opacity=".75"/><rect x="-16" y="2" width="16" height="16" fill="#e0f3f4"/>
+      <rect y="2" width="16" height="16" fill="#2b2552"/><rect x="16" y="2" width="16" height="16" fill="#e0f3f4" opacity=".8"/>
+      <rect x="-32" y="18" width="16" height="16" fill="#2b2552"/><rect x="-16" y="18" width="16" height="16" fill="#7f86c4"/>
+      <rect y="18" width="16" height="16" fill="#e0f3f4" opacity=".7"/><rect x="16" y="18" width="16" height="16" fill="#7f86c4" opacity=".8"/>
     </g>
   </defs>
 
   <!-- dusk backdrop -->
-  <rect width="800" height="500" fill="#16191c"/>
+  <rect width="800" height="500" fill="#0b0818"/>
   <rect width="800" height="500" fill="url(#sky)"/>
   <circle cx="400" cy="108" r="230" fill="url(#halo)"/>
 
   <!-- back row, anonymised -->
-  <g fill="#3b4650">
+  <g fill="#2b2552">
     <use href="#h" transform="translate(100 214) scale(.82)"/>
     <use href="#h" transform="translate(300 206) scale(.82)"/>
     <use href="#h" transform="translate(500 210) scale(.82)"/>
@@ -52,7 +52,7 @@
   <use href="#m" transform="translate(700 216) rotate(90) scale(.82)"/>
 
   <!-- front row -->
-  <g fill="#232a31">
+  <g fill="#17122e">
     <use href="#h" x="200" y="318"/>
     <use href="#h" x="600" y="322"/>
     <use href="#h" x="400" y="310"/>
@@ -61,23 +61,23 @@
   <use href="#m" transform="translate(600 324) scale(-1 -1)"/>
 
   <!-- the one face processed under judicial authorisation -->
-  <g fill="none" stroke="#d5dbe0" stroke-width="1.5" opacity=".85">
+  <g fill="none" stroke="#e0f3f4" stroke-width="1.5" opacity=".85">
     <path d="M384 352.2a40 46 0 1 1 32 0"/>
     <path d="M304 500v-58c0-32 26-44 52-50l28-10v-29.8M416 352.2V382l28 10c26 6 52 18 52 50v58"/>
   </g>
-  <path d="M400 152v94" stroke="#2f5bff" stroke-width="2"/>
-  <circle cx="400" cy="248" r="4.5" fill="#2f5bff"/>
-  <path class="pulse" d="M346 270v-22h22M432 248h22v22M454 350v22h-22M368 372h-22v-22" fill="none" stroke="#2f5bff" stroke-width="3.5"/>
+  <path d="M400 152v94" stroke="#00e0ea" stroke-width="2"/>
+  <circle cx="400" cy="248" r="4.5" fill="#00e0ea"/>
+  <path class="pulse" d="M346 270v-22h22M432 248h22v22M454 350v22h-22M368 372h-22v-22" fill="none" stroke="#00e0ea" stroke-width="3.5"/>
 
   <!-- shield and padlock emblem -->
   <g transform="translate(400 108)">
-    <circle r="56" fill="#16191c" opacity=".45"/>
-    <circle r="56" fill="none" stroke="#2f5bff" stroke-width="1.5" opacity=".55"/>
-    <path d="M0-38l31 10v25c0 22-13 35-31 44-18-9-31-22-31-44v-25z" fill="#2f5bff"/>
-    <path d="M0-38l31 10v25c0 22-13 35-31 44z" fill="#16191c" opacity=".22"/>
+    <circle r="56" fill="#0b0818" opacity=".45"/>
+    <circle r="56" fill="none" stroke="#00e0ea" stroke-width="1.5" opacity=".55"/>
+    <path d="M0-38l31 10v25c0 22-13 35-31 44-18-9-31-22-31-44v-25z" fill="#00e0ea"/>
+    <path d="M0-38l31 10v25c0 22-13 35-31 44z" fill="#0b0818" opacity=".22"/>
     <path d="M-31-28l31-10" stroke="#ffffff" stroke-width="1.5" opacity=".7"/>
     <path d="M-6.5-7v-6a6.5 6.5 0 0 1 13 0v6" fill="none" stroke="#ffffff" stroke-width="3.2"/>
     <rect x="-11.5" y="-7" width="23" height="19" rx="3.5" fill="#ffffff"/>
-    <circle cy="1" r="2.7" fill="#2f5bff"/><rect x="-1.1" y="1" width="2.2" height="6" fill="#2f5bff"/>
+    <circle cy="1" r="2.7" fill="#00e0ea"/><rect x="-1.1" y="1" width="2.2" height="6" fill="#00e0ea"/>
   </g>
 </svg>

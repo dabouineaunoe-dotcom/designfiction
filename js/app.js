@@ -32,8 +32,8 @@
   function renderLive() {
     const s = Sim.summary();
     const d = now36();
-    $('#hero-date').textContent = cap(d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' + hm(d) + ' · Grenoble';
-    $('#hero-h').textContent = T('hero.h1').replace('{n}', s.active).replace('{d}', fmtDur(s.avgResp));
+    $('#top-tag').textContent = 'Grenoble · ' + d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + hm(d);
+    $('#hero-status').textContent = '> ' + T('hero.h1').replace('{n}', s.active).replace('{d}', fmtDur(s.avgResp));
     const k = [['kpi.inc', s.active, '', s.critical > 0], ['kpi.drones', s.dronesAir, '/' + s.dronesTotal], ['kpi.robots', s.robotsOut, '/' + s.robotsTotal], ['kpi.shuttles', s.shuttlesOn, '/' + s.shuttlesTotal], ['kpi.bio', s.bioActive, ''], ['kpi.resolved', s.resolvedToday, '']];
     $('#kpis').innerHTML = k.map(([key, v, suf, alert]) => `<div class="${alert ? 'alert' : ''}"><dt>${esc(T(key))}</dt><dd>${v}${suf ? `<small>${suf}</small>` : ''}</dd></div>`).join('');
     $('#fig-bio').textContent = s.bioActive;
@@ -48,113 +48,214 @@
     $('#ticker').innerHTML = items.join('');
   }
 
-  /* ------------------------------------------------------------ carte */
+  /* ------------------------------------------------------------ carte d'intervention */
   const map = $('#map');
   const svg = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
   const ISERE = 'M1000 250 C930 250 880 262 820 238 C760 214 740 170 680 162 C620 154 590 196 540 206 C490 216 450 228 400 206 C350 184 320 150 280 116 C240 82 200 72 150 70 C100 68 50 56 0 44';
   const DRAC = 'M250 700 C240 640 236 590 228 540 C218 470 208 420 198 360 C188 300 182 250 178 190 C176 140 172 100 166 72';
+  const CITY = 'M190 215 C250 170 330 185 400 205 C470 225 520 205 560 200 C620 175 700 160 760 190 C860 225 960 290 965 380 C960 520 820 640 580 672 C420 690 270 680 238 600 C215 480 195 330 190 215Z';
+  const hexPts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
   const layers = {};
+  const unitEls = new Map(), incEls = new Map(), trails = new Map();
+  let sel = null, focusSector = null;
+
   function buildMap() {
     map.innerHTML = '';
+    const B = Sim.BASE;
     const defs = svg('defs', {}, map);
-    defs.innerHTML = `<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M26 0H0V26" fill="none" stroke="#1b2226" stroke-width="1"/></pattern>
-      <radialGradient id="mt" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#1f272c"/><stop offset="1" stop-color="#141a1d"/></radialGradient>`;
-    svg('rect', { width: 1000, height: 700, fill: '#0e1214' }, map);
+    defs.innerHTML = `
+      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(0,224,234,.07)"/></pattern>
+      <pattern id="blocks" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)"><rect x="2" y="2" width="9" height="9" fill="#1d1646"/><rect x="13" y="2" width="9" height="5" fill="#17113a"/><rect x="2" y="13" width="5" height="9" fill="#17113a"/><rect x="9" y="13" width="13" height="9" fill="#221a52"/></pattern>
+      <radialGradient id="cityFade" cx=".48" cy=".5" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="cityMask"><path d="${CITY}" fill="url(#cityFade)"/></mask>
+      <radialGradient id="swg" gradientUnits="userSpaceOnUse" cx="${B.x}" cy="${B.y}" r="400"><stop offset="0" stop-color="#00e0ea" stop-opacity=".3"/><stop offset="1" stop-color="#00e0ea" stop-opacity="0"/></radialGradient>
+      <radialGradient id="pinkHaze" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fd00a6" stop-opacity=".16"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
+      <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>`;
+    svg('rect', { width: 1000, height: 700, fill: '#05030d' }, map);
     svg('rect', { width: 1000, height: 700, fill: 'url(#grid)' }, map);
-    // reliefs : Chartreuse / Bastille au nord, Vercors au sud-ouest, Belledonne à l'est
-    const relief = svg('g', { fill: 'url(#mt)', stroke: '#222b30', 'stroke-width': 1 }, map);
-    svg('path', { d: 'M300 0 H760 C740 60 700 120 640 140 C590 150 560 140 520 150 C470 162 430 168 390 150 C350 130 320 90 300 0Z' }, relief);
-    svg('path', { d: 'M0 420 C60 430 110 470 140 540 C160 600 150 660 160 700 H0Z' }, relief);
-    svg('path', { d: 'M1000 380 C960 400 930 460 940 540 C950 610 920 660 930 700 H1000Z' }, relief);
-    const topo = svg('g', { fill: 'none', stroke: '#26313a', 'stroke-width': 1 }, map);
-    ['M340 20 C380 80 440 120 520 118 C600 116 660 80 700 20', 'M380 30 C420 70 470 92 520 90 C580 88 630 62 660 30', 'M20 470 C70 490 100 540 110 620', 'M960 440 C950 500 960 560 950 640'].forEach((d) => svg('path', { d }, topo));
+    svg('circle', { cx: 470, cy: 380, r: 420, fill: 'url(#pinkHaze)' }, map);
+    // tissu urbain
+    svg('rect', { width: 1000, height: 700, fill: 'url(#blocks)', mask: 'url(#cityMask)' }, map);
+    // massifs en courbes de niveau
+    const relief = svg('g', { fill: 'none', stroke: 'rgba(149,91,227,.38)', 'stroke-width': 1 }, map);
+    [[520, 30, 240, 112, -5], [30, 590, 150, 210, 10], [990, 560, 130, 200, -8]].forEach(([cx, cy, rx, ry, rot]) => {
+      svg('ellipse', { cx, cy, rx, ry, transform: `rotate(${rot} ${cx} ${cy})`, fill: 'rgba(26,18,60,.75)' }, relief);
+      [.8, .6, .42, .25].forEach((k, i) => svg('ellipse', { cx: cx + i * 4, cy: cy - i * 3, rx: rx * k, ry: ry * k, transform: `rotate(${rot + i * 5} ${cx} ${cy})`, 'stroke-dasharray': i % 2 ? '2 5' : 'none' }, relief));
+    });
+    [['Chartreuse', 520, 52], ['Vercors', 78, 608], ['Belledonne', 905, 600]].forEach(([n, x, y]) => { svg('text', { class: 'm-geo', x, y, 'text-anchor': 'middle' }, map).textContent = n; });
     // rivières
-    svg('path', { d: ISERE, fill: 'none', stroke: '#16303b', 'stroke-width': 30, 'stroke-linecap': 'round' }, map);
-    svg('path', { d: ISERE, fill: 'none', stroke: '#1f4250', 'stroke-width': 14, 'stroke-linecap': 'round' }, map);
-    svg('path', { d: DRAC, fill: 'none', stroke: '#16303b', 'stroke-width': 22, 'stroke-linecap': 'round' }, map);
-    svg('path', { d: DRAC, fill: 'none', stroke: '#1f4250', 'stroke-width': 9, 'stroke-linecap': 'round' }, map);
-    // grands axes
-    const roads = svg('g', { fill: 'none', stroke: '#2b343b', 'stroke-width': 5, 'stroke-linecap': 'round' }, map);
-    ['M180 410 C320 400 520 392 760 410', 'M335 230 C338 340 336 520 350 690', 'M150 640 C360 650 640 640 940 620', 'M210 700 C205 560 192 400 190 220', 'M455 300 C560 290 700 300 850 330', 'M300 265 C360 280 410 290 455 300'].forEach((d) => svg('path', { d }, roads));
+    [[ISERE, 16, 2.6], [DRAC, 11, 2]].forEach(([d, w, c]) => {
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w, opacity: .35, filter: 'url(#glow)' }, map);
+      svg('path', { d, fill: 'none', stroke: '#062f3d', 'stroke-width': w, 'stroke-linecap': 'round' }, map);
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': c, opacity: .85 }, map);
+    });
+    svg('text', { class: 'm-river', x: 915, y: 232, transform: 'rotate(4 915 232)', 'text-anchor': 'middle' }, map).textContent = 'ISÈRE';
+    svg('text', { class: 'm-river', x: 180, y: 460, transform: 'rotate(-81 180 460)', 'text-anchor': 'middle' }, map).textContent = 'DRAC';
+    // axes
+    const roads = svg('g', { fill: 'none', 'stroke-linecap': 'round' }, map);
+    const AX = ['M180 410 C320 400 520 392 760 410', 'M335 230 C338 340 336 520 350 690', 'M210 700 C205 560 192 400 190 220', 'M455 300 C560 290 700 300 850 330', 'M300 265 C360 280 410 290 455 300', 'M455 300 C460 400 480 520 500 610', 'M640 235 C640 320 640 400 640 480'];
+    AX.forEach((d) => svg('path', { d, stroke: '#3a2f7a', 'stroke-width': 4 }, roads));
+    AX.forEach((d) => svg('path', { d, stroke: 'rgba(197,162,255,.35)', 'stroke-width': 1 }, roads));
+    svg('path', { d: 'M150 640 C360 652 640 642 940 620', stroke: '#3a2f7a', 'stroke-width': 6 }, roads);
+    svg('path', { d: 'M150 640 C360 652 640 642 940 620', stroke: 'rgba(197,162,255,.5)', 'stroke-width': 1, 'stroke-dasharray': '10 8' }, roads);
     // lignes de navettes Nava
-    const lines = svg('g', { fill: 'none', stroke: '#ffd9a0', 'stroke-opacity': .28, 'stroke-width': 2, 'stroke-dasharray': '6 6' }, map);
+    const lines = svg('g', { fill: 'none', stroke: '#fadf27', 'stroke-opacity': .32, 'stroke-width': 1.6, 'stroke-dasharray': '2 7', 'stroke-linecap': 'round' }, map);
     ['M215 120 C260 190 280 230 300 265 C380 280 420 290 455 300 C560 300 700 310 850 330', 'M300 520 C330 450 400 430 430 420 C520 430 600 460 640 480 C600 540 540 590 500 610', 'M285 370 C340 340 400 320 455 300 C520 270 600 240 640 235'].forEach((d) => svg('path', { d }, lines));
     // téléphérique de la Bastille
-    svg('path', { d: 'M452 238 L440 156', stroke: '#8a97a3', 'stroke-width': 1.5, 'stroke-dasharray': '2 4' }, map);
-    // centre de supervision
-    const b = svg('g', { transform: `translate(${Sim.BASE.x} ${Sim.BASE.y})` }, map);
-    svg('rect', { x: -8, y: -8, width: 16, height: 16, transform: 'rotate(45)', fill: '#fff' }, b);
-    svg('rect', { x: -3, y: -3, width: 6, height: 6, transform: 'rotate(45)', fill: '#0e1214' }, b);
+    svg('path', { d: 'M452 238 L440 156', stroke: '#c5a2ff', 'stroke-width': 1.2, 'stroke-dasharray': '2 4' }, map);
+    [[449, 216], [444, 184]].forEach(([x, y]) => svg('circle', { cx: x, cy: y, r: 3, fill: '#c5a2ff' }, map));
+    // graduations du cadre
+    const ticks = svg('g', { stroke: 'rgba(0,224,234,.45)', 'stroke-width': 1 }, map);
+    for (let x = 50; x < 1000; x += 50) { const l = x % 100 ? 5 : 10; svg('path', { d: `M${x} 0v${l}M${x} 700v${-l}` }, ticks); }
+    for (let y = 50; y < 700; y += 50) { const l = y % 100 ? 5 : 10; svg('path', { d: `M0 ${y}h${l}M1000 ${y}h${-l}` }, ticks); }
+    for (let x = 200; x < 1000; x += 200) for (let y = 100; y < 700; y += 200) svg('path', { d: `M${x - 5} ${y}h10M${x} ${y - 5}v10`, stroke: 'rgba(0,224,234,.3)' }, ticks);
+    // portée radar du centre de supervision
+    const radar = svg('g', { fill: 'none', stroke: 'rgba(0,224,234,.16)', 'stroke-dasharray': '2 7' }, map);
+    [130, 260, 390].forEach((r) => svg('circle', { cx: B.x, cy: B.y, r }, radar));
+    const sweep = svg('g', { class: 'sweep', style: `transform-origin:${B.x}px ${B.y}px` }, map);
+    const a = (Math.PI / 180) * 38;
+    svg('path', { d: `M${B.x} ${B.y} L${B.x + 400} ${B.y} A400 400 0 0 0 ${(B.x + 400 * Math.cos(a)).toFixed(1)} ${(B.y - 400 * Math.sin(a)).toFixed(1)}Z`, fill: 'url(#swg)' }, sweep);
+    svg('path', { d: `M${B.x} ${B.y} L${B.x + 400} ${B.y}`, stroke: '#00e0ea', 'stroke-width': 1.2, opacity: .55 }, sweep);
+
     layers.zones = svg('g', {}, map);
-    layers.paths = svg('g', {}, map);
+    layers.trails = svg('g', {}, map);
     layers.inc = svg('g', {}, map);
+    // centre de supervision
+    const b = svg('g', { transform: `translate(${B.x} ${B.y})` }, map);
+    svg('rect', { x: -9, y: -9, width: 18, height: 18, transform: 'rotate(45)', fill: '#05030d', stroke: '#fadf27', 'stroke-width': 2, style: 'filter:drop-shadow(0 0 6px #fadf27)' }, b);
+    svg('rect', { x: -3.5, y: -3.5, width: 7, height: 7, transform: 'rotate(45)', fill: '#fadf27' }, b);
     layers.units = svg('g', {}, map);
     layers.labels = svg('g', {}, map);
     Sim.SECTORS.forEach((s) => {
-      const g = svg('g', { class: 'm-sector', tabindex: 0, role: 'button', 'data-s': s.id }, layers.zones);
-      svg('circle', { class: 'zone', cx: s.x, cy: s.y, r: 58 }, g);
-      svg('circle', { class: 'hit', cx: s.x, cy: s.y, r: 62 }, g);
+      const g = svg('g', { class: 'm-zone', tabindex: 0, role: 'button', 'data-s': s.id }, layers.zones);
+      svg('polygon', { points: hexPts(s.x, s.y, 56) }, g);
       const ask = () => askSector(s.id);
       g.addEventListener('click', ask);
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ask(); } });
     });
-    unitEls.clear(); incEls.clear();
+    unitEls.clear(); incEls.clear(); trails.clear();
   }
   function renderSectorLabels() {
     if (!layers.labels) return;
     layers.labels.innerHTML = '';
-    Sim.SECTORS.forEach((s) => { const t = svg('text', { x: s.x, y: s.y - 64, 'text-anchor': 'middle', class: 'm-label' }, layers.labels); t.textContent = s.short; t.style.cssText = 'font:600 15px Inter,system-ui,sans-serif;fill:#b9c3cb;paint-order:stroke;stroke:#0e1214;stroke-width:4px;pointer-events:none'; });
-    $$('.m-sector', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name)));
+    Sim.SECTORS.forEach((s) => { svg('text', { x: s.id === 'presquile' ? s.x - 25 : s.x, y: s.id === 'presquile' ? s.y + 76 : s.y - 62, 'text-anchor': 'middle', class: 'm-label' }, layers.labels).textContent = s.short; });
+    $$('.m-zone', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name)));
   }
-  const unitEls = new Map(), incEls = new Map();
   function unitShape(u) {
-    const g = svg('g', { class: 'm-unit' }, layers.units);
-    svg('circle', { class: 'halo', r: 16, fill: 'none', stroke: '#fff', 'stroke-width': 2 }, g);
-    if (u.kind === 'drone') { svg('circle', { r: 7, fill: '#5a7dff', stroke: '#e9edf0', 'stroke-width': 1.5 }, g); }
-    else if (u.kind === 'robot') { svg('rect', { x: -6, y: -6, width: 12, height: 12, rx: 3, fill: '#7fd1b9', stroke: '#0e1214', 'stroke-width': 1.5 }, g); }
-    else { svg('rect', { x: -10, y: -6, width: 20, height: 12, rx: 5, fill: '#ffd9a0', stroke: '#0e1214', 'stroke-width': 1.5 }, g); }
-    const title = svg('title', {}, g); title.textContent = u.id;
+    const g = svg('g', { class: `m-unit k-${u.kind}`, 'data-id': u.id }, layers.units);
+    const link = svg('line', { class: `m-link k-${u.kind}`, x1: 0, y1: 0, x2: 0, y2: 0 }, g);
+    svg('circle', { r: 17, fill: 'transparent' }, g);
+    svg('circle', { class: 'ring', r: 15, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, g);
+    const r = svg('g', { class: 'rot' }, g);
+    if (u.kind === 'drone') {
+      svg('path', { class: 'gl', d: 'M-6.5 -6.5L6.5 6.5M-6.5 6.5L6.5 -6.5', 'stroke-width': 1.6, fill: 'none' }, r);
+      [[-7, -7], [7, -7], [-7, 7], [7, 7]].forEach(([x, y]) => svg('circle', { class: 'gl', cx: x, cy: y, r: 2.7, 'stroke-width': 0 }, r));
+      svg('path', { d: 'M0 -5.5L3.6 3.2L-3.6 3.2Z', fill: '#fff' }, r);
+    } else if (u.kind === 'robot') {
+      svg('rect', { class: 'gl', x: -5, y: -5, width: 10, height: 10, rx: 2, 'stroke-width': 0 }, r);
+      svg('path', { class: 'gl', d: 'M0 -5V-9.5M-5 6l-2 3M5 6l2 3', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round' }, r);
+      svg('rect', { x: -2, y: -2, width: 4, height: 4, fill: '#05030d' }, r);
+    } else {
+      svg('rect', { class: 'gl', x: -5, y: -9.5, width: 10, height: 19, rx: 5, 'stroke-width': 0 }, r);
+      svg('rect', { x: -3, y: -6.5, width: 6, height: 3.5, rx: 1.5, fill: '#05030d' }, r);
+    }
+    svg('text', { x: 14, y: 4 }, g).textContent = u.id;
+    g.addEventListener('click', (e) => { e.stopPropagation(); select('unit', u.id); });
+    return { g, r, link, rot: 0 };
+  }
+  function incShape(i) {
+    const g = svg('g', { class: `m-inc sev${i.sev}`, transform: `translate(${i.x.toFixed(1)} ${i.y.toFixed(1)})` }, layers.inc);
+    const k = svg('g', { class: 'g' }, g);
+    svg('circle', { r: 18, fill: 'transparent' }, k);
+    svg('circle', { class: 'pulse', r: 11, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, k);
+    svg('circle', { class: 'spin', r: 13, fill: 'rgba(253,0,166,.12)', stroke: 'currentColor', 'stroke-width': i.sev === 3 ? 2.4 : 1.4, 'stroke-dasharray': '5 4' }, k);
+    svg('path', { d: 'M-19 0h8M11 0h8M0 -19v8M0 11v8', stroke: 'currentColor', 'stroke-width': 1.4 }, k);
+    svg('circle', { class: 'core', r: 3.2, fill: 'currentColor' }, k);
+    svg('text', { x: 22, y: -8 }, g).textContent = '#' + i.id.slice(-4);
+    g.addEventListener('click', (e) => { e.stopPropagation(); select('inc', i.id); });
     return g;
   }
-  let hlUnit = null, focusSector = null;
   function drawMap() {
     if (!layers.units) return;
     Sim.units.forEach((u) => {
-      let el = unitEls.get(u.id);
-      if (!el) { el = unitShape(u); unitEls.set(u.id, el); }
-      el.setAttribute('transform', `translate(${u.x.toFixed(1)} ${u.y.toFixed(1)})`);
-      el.style.opacity = u.status === 'charging' ? .35 : 1;
-      el.classList.toggle('hl', u.id === hlUnit);
+      let o = unitEls.get(u.id);
+      if (!o) { o = unitShape(u); unitEls.set(u.id, o); }
+      o.g.style.transform = `translate(${u.x.toFixed(1)}px,${u.y.toFixed(1)}px)`;
+      const dx = u.tx - u.x, dy = u.ty - u.y, moving = Math.hypot(dx, dy) > 1.5;
+      if (moving) { const target = Math.atan2(dy, dx) * 180 / Math.PI + 90; o.rot += ((target - o.rot + 540) % 360) - 180; o.r.style.transform = `rotate(${o.rot.toFixed(1)}deg)`; }
+      const busy = u.status === 'mission' || u.status === 'escort' || u.status === 'return';
+      o.link.setAttribute('x2', busy ? dx.toFixed(1) : 0); o.link.setAttribute('y2', busy ? dy.toFixed(1) : 0);
+      o.link.style.display = busy && moving ? '' : 'none';
+      o.g.classList.toggle('off', u.status === 'charging');
+      o.g.classList.toggle('busy', busy || u.status === 'onscene');
+      o.g.classList.toggle('sel', !!sel && sel.type === 'unit' && sel.id === u.id);
+      // sillage
+      let t = trails.get(u.id);
+      if (!t) { t = { pts: [], el: svg('path', { class: `m-trail k-${u.kind}` }, layers.trails) }; trails.set(u.id, t); }
+      const last = t.pts[t.pts.length - 1];
+      if (u.status === 'charging') t.pts.length = 0;
+      else if (!last || Math.hypot(last[0] - u.x, last[1] - u.y) > 3) { t.pts.push([u.x, u.y]); if (t.pts.length > 14) t.pts.shift(); }
+      t.el.setAttribute('d', t.pts.length > 1 ? 'M' + t.pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') : '');
     });
-    layers.paths.innerHTML = Sim.units.filter((u) => u.status === 'mission' || u.status === 'escort' || u.status === 'return').map((u) => `<path class="m-path" d="M${u.x.toFixed(1)} ${u.y.toFixed(1)} L${u.tx.toFixed(1)} ${u.ty.toFixed(1)}"${u.kind === 'shuttle' ? ' style="stroke:#ffd9a0"' : ''}/>`).join('');
     const open = Sim.incidents.filter((i) => i.status !== 'resolved');
     const ids = new Set(open.map((i) => i.id));
     incEls.forEach((el, id) => { if (!ids.has(id)) { el.remove(); incEls.delete(id); } });
-    open.forEach((i) => {
-      if (incEls.has(i.id)) return;
-      const g = svg('g', { class: 'm-inc', transform: `translate(${i.x.toFixed(1)} ${i.y.toFixed(1)})` }, layers.inc);
-      svg('circle', { class: 'pulse', r: 12, fill: 'none', stroke: '#ff4a3d', 'stroke-width': 2 }, g);
-      svg('circle', { r: 9, fill: 'rgba(255,74,61,.18)', stroke: '#ff4a3d', 'stroke-width': i.sev === 3 ? 3 : 2 }, g);
-      const t = svg('title', {}, g); t.textContent = `${i.id} · ${P(I.types[i.type])}`;
-      incEls.set(i.id, g);
-    });
-    $$('.m-sector', map).forEach((g) => {
+    open.forEach((i) => { if (!incEls.has(i.id)) incEls.set(i.id, incShape(i)); incEls.get(i.id).classList.toggle('sel', !!sel && sel.type === 'inc' && sel.id === i.id); });
+    $$('.m-zone', map).forEach((g) => {
       const lv = Sim.sectorInfo(g.dataset.s).level;
       g.classList.toggle('lv1', lv === 1); g.classList.toggle('lv2', lv === 2); g.classList.toggle('focus', g.dataset.s === focusSector);
     });
+    $('#map-clock').textContent = now36().toLocaleTimeString(loc());
+    updateCard();
   }
+  // fiche d'une unité ou d'une intervention
+  const card = $('#map-card');
+  const kindName = (u) => T('legend.' + u.kind);
+  function select(type, id) {
+    sel = id ? { type, id } : null;
+    if (!sel) { card.hidden = true; drawMap(); return; }
+    const rows = type === 'unit' ? ['status', 'sector', 'eta', 'battery'] : ['status', 'sector', 'sev', 'unit', 'time'];
+    card.className = 'map-card' + (type === 'inc' ? ' is-inc' : '');
+    card.innerHTML = `<h4></h4><dl>${rows.map((k) => `<dt>${esc(T('map.' + k))}</dt><dd data-k="${k}"></dd>`).join('')}</dl>${type === 'unit' ? '<div class="bat"><i></i></div>' : ''}<div class="acts"><button type="button" data-a="ask">${esc(T('map.ask'))}</button><button type="button" data-a="close">${esc(T('map.close'))}</button></div>`;
+    card.hidden = false;
+    drawMap();
+  }
+  function updateCard() {
+    if (!sel || card.hidden) return;
+    const set = (k, v) => { const el = $(`[data-k=${k}]`, card); if (el) el.textContent = v; };
+    if (sel.type === 'unit') {
+      const u = Sim.units.find((x) => x.id === sel.id); if (!u) return select();
+      $('h4', card).textContent = `${u.id} · ${kindName(u)}`;
+      set('status', T('us.' + u.status)); set('sector', Sim.nearestSector(u).short);
+      set('eta', u.status === 'mission' || (u.status === 'escort' && u.mission === 'pickup') ? fmtDur(Sim.unitEta(u)) : '—');
+      set('battery', Math.round(u.battery) + ' %'); $('.bat i', card).style.width = Math.round(u.battery) + '%';
+    } else {
+      const i = Sim.incidents.find((x) => x.id === sel.id); if (!i) return select();
+      $('h4', card).textContent = `${i.id} · ${P(I.types[i.type])}`;
+      set('status', T('st.' + i.status) + (i.human && i.status !== 'resolved' ? ' · ' + T('human') : '')); set('sector', Sim.sector(i.sector).short);
+      set('sev', i.sev + ' / 3'); set('unit', i.unitId || '—'); set('time', hm(i.t));
+    }
+  }
+  card.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'ask' && sel) { const id = sel.id; openChat(); send(sel.type === 'unit' ? P({ fr: `Que fait l'unité ${id} ?`, en: `What is unit ${id} doing?`, es: `¿Qué hace la unidad ${id}?` }) : P({ fr: `Où en est l'intervention ${id} ?`, en: `What is the status of intervention ${id}?`, es: `¿Cómo va la intervención ${id}?` })); }
+    else select();
+  });
   function highlight(unitId, sectorId) {
-    hlUnit = unitId || null; focusSector = sectorId || null; drawMap();
-    clearTimeout(highlight.t); highlight.t = setTimeout(() => { hlUnit = null; focusSector = null; drawMap(); }, 10000);
+    focusSector = sectorId || null;
+    if (unitId) select('unit', unitId); else drawMap();
+    clearTimeout(highlight.t); highlight.t = setTimeout(() => { focusSector = null; drawMap(); }, 10000);
   }
+  $$('.legend button').forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); map.classList.toggle('hide-' + b.dataset.f, !on); }));
 
   /* ------------------------------------------------------------ fil */
   function renderFeed() {
     const list = Sim.incidents.filter((i) => i.status !== 'resolved').concat(Sim.incidents.filter((i) => i.status === 'resolved').slice(0, 4)).slice(0, 10);
-    $('#feed').innerHTML = list.length ? list.map((i) => `<li class="${i.sev === 3 && i.status !== 'resolved' ? 'sev3' : ''}" data-s="${i.sector}" data-u="${i.unitId || ''}" tabindex="0"><span class="t">${hm(i.t)}</span><span>${esc(P(I.types[i.type]))}<span class="badge s-${i.status}">${esc(T('st.' + i.status))}</span></span><span class="d">${esc(P(Sim.sector(i.sector).name))}${i.unitId ? ' · <span class="mono">' + esc(i.unitId) + '</span>' : ''} · <span class="mono">${esc(i.id)}</span>${i.human && i.status !== 'resolved' ? ' · ' + esc(T('human')) : ''}</span></li>`).join('') : `<li class="empty">${esc(T('live.empty'))}</li>`;
+    $('#feed').innerHTML = list.length ? list.map((i) => `<li class="st-${i.status}${i.sev === 3 && i.status !== 'resolved' ? ' sev3' : ''}" data-s="${i.sector}" data-u="${i.unitId || ''}" data-i="${i.id}" tabindex="0"><span class="t">${hm(i.t)}</span><span>${esc(P(I.types[i.type]))}<span class="badge s-${i.status}">${esc(T('st.' + i.status))}</span></span><span class="d">${esc(P(Sim.sector(i.sector).name))}${i.unitId ? ' · <span class="mono">' + esc(i.unitId) + '</span>' : ''} · <span class="mono">${esc(i.id)}</span>${i.human && i.status !== 'resolved' ? ' · ' + esc(T('human')) : ''}</span></li>`).join('') : `<li class="empty">${esc(T('live.empty'))}</li>`;
   }
-  $('#feed').addEventListener('click', (e) => { const li = e.target.closest('li[data-s]'); if (li) { highlight(li.dataset.u, li.dataset.s); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
-  $('#feed').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = e.target.closest('li[data-s]'); if (li) highlight(li.dataset.u, li.dataset.s); } });
+  const pickFeed = (li) => { highlight(null, li.dataset.s); const open = Sim.incidents.find((i) => i.id === li.dataset.i && i.status !== 'resolved'); if (open) select('inc', open.id); else if (li.dataset.u) select('unit', li.dataset.u); };
+  $('#feed').addEventListener('click', (e) => { const li = e.target.closest('li[data-s]'); if (li) { pickFeed(li); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+  $('#feed').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const li = e.target.closest('li[data-s]'); if (li) pickFeed(li); } });
 
   /* ------------------------------------------------------------ caméras simulées */
   function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -174,24 +275,24 @@
       if (!W || !H) return;
       if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#121619'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#090616'; ctx.fillRect(0, 0, W, H);
       // rues en croix
       const rx = W * .52, ry = H * .55;
-      ctx.fillStyle = '#1c2226'; ctx.fillRect(rx - W * .07, 0, W * .14, H); ctx.fillRect(0, ry - H * .08, W, H * .16);
-      ctx.strokeStyle = '#3a454d'; ctx.setLineDash([8, 10]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, H); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#15102e'; ctx.fillRect(rx - W * .07, 0, W * .14, H); ctx.fillRect(0, ry - H * .08, W, H * .16);
+      ctx.strokeStyle = '#4a3f95'; ctx.setLineDash([8, 10]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, H); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke(); ctx.setLineDash([]);
       // toits
       blocks.forEach((b) => {
         const x = b.x * W, y = b.y * H, w = b.w * W, h = b.h * H;
         if (Math.abs(x + w / 2 - rx) < W * .12 + w / 2 || Math.abs(y + h / 2 - ry) < H * .12 + h / 2) return;
-        ctx.fillStyle = '#20272c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#2a3238'; ctx.fillRect(x, y, w, 3);
-        if (b.lit > .6) { ctx.fillStyle = 'rgba(255,217,160,.25)'; ctx.fillRect(x + w * .3, y + h * .3, w * .2, h * .2); }
+        ctx.fillStyle = '#1a1538'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#3a2f7a'; ctx.fillRect(x, y, w, 3);
+        if (b.lit > .6) { ctx.fillStyle = 'rgba(250,223,39,.35)'; ctx.fillRect(x + w * .3, y + h * .3, w * .2, h * .2); }
       });
       // véhicules (plaques floutées)
       cars.forEach((c) => {
         c.p = (c.p + c.v * dt * 3) % 1.2;
         const x = c.h ? c.p * W * 1.1 - 40 : rx - W * .035, y = c.h ? ry - H * .045 : c.p * H * 1.1 - 40;
-        ctx.fillStyle = '#5b6670'; c.h ? ctx.fillRect(x, y, 30, 15) : ctx.fillRect(x, y, 15, 30);
-        ctx.fillStyle = 'rgba(200,210,220,.5)'; c.h ? ctx.fillRect(x + 27, y + 4, 3, 7) : ctx.fillRect(x + 4, y + 27, 7, 3);
+        ctx.fillStyle = '#5f6fa1'; c.h ? ctx.fillRect(x, y, 30, 15) : ctx.fillRect(x, y, 15, 30);
+        ctx.fillStyle = 'rgba(250,223,39,.6)'; c.h ? ctx.fillRect(x + 27, y + 4, 3, 7) : ctx.fillRect(x + 4, y + 27, 7, 3);
       });
       // piétons : silhouettes floutées encadrées
       walkers.forEach((p) => {
@@ -199,22 +300,22 @@
         if (p.x < 0 || p.x > 1) p.a = Math.PI - p.a; if (p.y < 0 || p.y > 1) p.a = -p.a;
         if (Math.random() < .01) p.a += (Math.random() - .5);
         const x = p.x * W, y = p.y * H;
-        ctx.fillStyle = '#9aa6b0'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
-        for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#6e7a84', '#8995a0', '#55616a', '#7b8792'][(i + Math.floor(t / 400)) % 4]; ctx.fillRect(x - 4 + (i % 2) * 4, y - 4 + (i >> 1) * 4, 4, 4); }
-        ctx.strokeStyle = 'rgba(90,125,255,.85)'; ctx.lineWidth = 1; ctx.strokeRect(x - 7, y - 7, 14, 14);
+        ctx.fillStyle = '#b9b2e6'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#6a63a8', '#8d86c9', '#4c467e', '#7a73b6'][(i + Math.floor(t / 400)) % 4]; ctx.fillRect(x - 4 + (i % 2) * 4, y - 4 + (i >> 1) * 4, 4, 4); }
+        ctx.strokeStyle = 'rgba(0,224,234,.95)'; ctx.lineWidth = 1; ctx.strokeRect(x - 7, y - 7, 14, 14);
       });
       // incident éventuel dans ce secteur
       const info = getInfo();
       if (info.incident) {
         const x = W * .3, y = H * .35, k = 1 + .15 * Math.sin(t / 250);
-        ctx.strokeStyle = '#ff4a3d'; ctx.lineWidth = 2; ctx.strokeRect(x - 18 * k, y - 14 * k, 36 * k, 28 * k);
+        ctx.strokeStyle = '#fd00a6'; ctx.lineWidth = 2; ctx.strokeRect(x - 18 * k, y - 14 * k, 36 * k, 28 * k);
       }
       // réticule et incrustations
-      ctx.strokeStyle = 'rgba(233,237,240,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W / 2 - 12, H / 2); ctx.lineTo(W / 2 + 12, H / 2); ctx.moveTo(W / 2, H / 2 - 12); ctx.lineTo(W / 2, H / 2 + 12); ctx.stroke();
-      ctx.font = '500 12px "JetBrains Mono", monospace'; ctx.fillStyle = '#e9edf0';
+      ctx.strokeStyle = 'rgba(0,224,234,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W / 2 - 12, H / 2); ctx.lineTo(W / 2 + 12, H / 2); ctx.moveTo(W / 2, H / 2 - 12); ctx.lineTo(W / 2, H / 2 + 12); ctx.stroke();
+      ctx.font = '12px "Share Tech Mono", monospace'; ctx.fillStyle = '#00e0ea';
       ctx.fillText(`${info.unit} · 60 m`, 10, 18);
       const time = now36().toLocaleTimeString(loc()); ctx.fillText(time, W - ctx.measureText(time).width - 10, 18);
-      if (Math.floor(t / 600) % 2) { ctx.fillStyle = '#ff4a3d'; ctx.beginPath(); ctx.arc(W - ctx.measureText(time).width - 20, 14, 4, 0, 7); ctx.fill(); }
+      if (Math.floor(t / 600) % 2) { ctx.fillStyle = '#fd00a6'; ctx.beginPath(); ctx.arc(W - ctx.measureText(time).width - 20, 14, 4, 0, 7); ctx.fill(); }
     }
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { visible = es[0].isIntersecting; }) : null;
     if (io) io.observe(canvas);
@@ -307,17 +408,30 @@
 
   function askSector(id) { openChat(); const n = P(Sim.sector(id).name); send(P({ fr: `Quelle est la situation à ${n} ?`, en: `What is the situation in ${n}?`, es: `¿Cuál es la situación en ${n}?` })); highlight(null, id); }
 
-  function addUser(text) {
-    const d = document.createElement('div'); d.className = 'msg user'; d.textContent = text; msgs.appendChild(d); scroll();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function bubble(cls, who) {
+    const d = document.createElement('div'); d.className = 'msg ' + cls;
+    const w = document.createElement('div'); w.className = 'who';
+    const n = document.createElement('span'); n.textContent = who; const t = document.createElement('time'); t.textContent = hm(new Date());
+    w.append(n, t);
+    const x = document.createElement('div'); x.className = 'txt';
+    d.append(w, x); msgs.appendChild(d);
+    return { d, x };
   }
-  function addBot(text, r = {}) {
-    const d = document.createElement('div'); d.className = 'msg bot' + (r.urgent ? ' urgent' : '');
-    const p = document.createElement('div'); p.textContent = text; d.appendChild(p);
-    msgs.appendChild(d);
-    (r.actions || []).forEach((a) => runAction(a, d));
-    renderChips(r.chips && r.chips.length ? r.chips : []);
+  function addUser(text) { bubble('user', T('chat.you')).x.textContent = text; scroll(); }
+  // affichage progressif, comme une transmission
+  function typeOut(o, text, done) {
+    if (reduced || voiceMode || text.length > 1200) { o.x.textContent = text; done(); return; }
+    const step = Math.max(2, Math.ceil(text.length / 60)); let i = 0;
+    o.d.classList.add('typing');
+    (function tick() { i += step; o.x.textContent = text.slice(0, i); scroll(); if (i < text.length) setTimeout(tick, 16); else { o.d.classList.remove('typing'); done(); } })();
+  }
+  function addBot(text, r = {}, existing) {
+    const o = existing || bubble('bot' + (r.urgent ? ' urgent' : ''), r.urgent ? T('chat.alert') : 'VIGIE');
+    const finish = () => { (r.actions || []).forEach((a) => runAction(a, o.d)); renderChips(r.chips && r.chips.length ? r.chips : []); scroll(); };
+    if (existing) { o.x.textContent = text; finish(); } else typeOut(o, text, finish);
     scroll();
-    return d;
+    return o.d;
   }
   function scroll() { msgs.scrollTop = msgs.scrollHeight; }
   function renderChips(list) {
@@ -330,7 +444,7 @@
     if (a.type === 'unit') {
       const u = Sim.units.find((x) => x.id === a.unit); if (!u) return;
       const box = document.createElement('div'); box.className = 'track';
-      box.innerHTML = `<div class="row"><span class="lbl"></span><b>${esc(u.id)}</b></div><div class="bar"><i></i></div><div class="row"><span class="st"></span><b class="eta"></b></div><button type="button">${esc(T('chat.map'))} →</button>`;
+      box.innerHTML = `<div class="row"><span class="lbl"></span><b>${esc(u.id)}</b></div><div class="bar"><i></i></div><div class="row"><span class="st"></span><b class="eta"></b></div><button type="button">&gt; ${esc(T('chat.map'))}</button>`;
       bubble.appendChild(box);
       $('button', box).addEventListener('click', () => { highlight(u.id, a.sector); if (window.innerWidth < 600) closeChat(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       const tr = { box, unit: u, inc: a.inc, start: Math.max(1, a.inc ? (Sim.incidents.find((i) => i.id === a.inc) || {}).eta || Sim.unitEta(u) : Sim.unitEta(u)) };
@@ -339,7 +453,7 @@
     } else if (a.type === 'focus') {
       highlight(null, a.sector || null);
     } else if (a.type === 'camera') {
-      const fig = document.createElement('figure'); fig.className = 'cam'; fig.style.marginTop = '10px';
+      const fig = document.createElement('figure'); fig.className = 'cam';
       fig.innerHTML = `<canvas role="img"></canvas><figcaption><span></span><span class="blur">${esc(T('cam.blur'))}</span></figcaption>`;
       const drone = Sim.units.filter((u) => u.kind === 'drone').sort((x, y) => Math.hypot(x.x - Sim.sector(a.sector).x, x.y - Sim.sector(a.sector).y) - Math.hypot(y.x - Sim.sector(a.sector).x, y.y - Sim.sector(a.sector).y))[0];
       const slot = { unit: drone ? drone.id : 'M-01', sector: a.sector };
@@ -349,7 +463,7 @@
       makeCam($('canvas', fig), () => camInfo(slot), a.sector.length * 31);
       highlight(slot.unit, a.sector);
     } else if (a.type === 'goto') {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.marginTop = '10px';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
       b.textContent = (a.target === 'droits' ? T('nav.rights') : T('nav.news')) + ' →';
       b.addEventListener('click', () => { if (window.innerWidth < 600) closeChat(); $('#' + a.target).scrollIntoView({ behavior: 'smooth' }); });
       bubble.appendChild(b);
@@ -363,7 +477,7 @@
     const label = u.kind === 'drone' ? 'Martinet' : u.kind === 'robot' ? 'Cairn' : 'Nava';
     $('.lbl', tr.box).textContent = label + (tr.inc ? ' · ' + tr.inc : '');
     $('.st', tr.box).textContent = done ? T('chat.arrived') : T('chat.eta');
-    $('.eta', tr.box).textContent = done ? '✓' : fmtDur(rem);
+    $('.eta', tr.box).textContent = done ? 'OK' : fmtDur(rem);
     $('.bar i', tr.box).style.width = (done ? 100 : Math.min(98, Math.max(4, 100 - (rem / tr.start) * 100))) + '%';
     tr.box.classList.toggle('done', done);
     return done;
@@ -374,18 +488,21 @@
     busy = true; input.value = ''; autosize();
     addUser(text); renderChips([]);
     history.push({ role: 'user', content: text });
-    const typing = document.createElement('div'); typing.className = 'msg bot typing'; typing.textContent = T('chat.thinking'); msgs.appendChild(typing); scroll();
+    const wait = bubble('bot wait', 'VIGIE');
+    wait.x.innerHTML = '<span class="bars"><i></i><i></i><i></i><i></i></span>'; wait.x.append(T('chat.thinking')); scroll();
+    let streamed = null;
     if (voiceMode) setVoiceState('thinking');
     let r = null;
     if (useLLM && LLM.available) {
       try {
-        r = await LLM.reply(history, lang, (partial) => { typing.classList.remove('typing'); typing.textContent = partial; scroll(); });
+        r = await LLM.reply(history, lang, (partial) => { if (!streamed) { wait.d.remove(); streamed = bubble('bot typing', 'VIGIE'); } streamed.x.textContent = partial; scroll(); });
         if (!r.text) r = null; else { Agent.understand(text, lang); r.lang = Agent.lang; }
-      } catch (e) { r = null; }
+      } catch (e) { r = null; if (streamed) { streamed.d.remove(); streamed = null; } }
     }
     if (!r) { await new Promise((res) => setTimeout(res, 380 + Math.min(900, text.length * 12))); r = Agent.reply(text, lang); }
-    typing.remove();
-    addBot(r.text, r);
+    wait.d.remove();
+    if (streamed) streamed.d.classList.remove('typing');
+    addBot(r.text, r, streamed);
     history.push({ role: 'assistant', content: r.text });
     busy = false;
     const sayLang = I.locale[r.lang && I.locale[r.lang] ? r.lang : Agent.lang] || loc();
@@ -424,7 +541,7 @@
     voice.dataset.state = st;
     $('#voice-state').textContent = T({ idle: 'voice.idle', listening: 'voice.listen', thinking: 'voice.think', speaking: 'voice.speak' }[st]);
   }
-  function placeVoice() { const c = $('#composer'); voice.style.bottom = (chat.clientHeight - c.offsetTop) + 'px'; }
+  function placeVoice() { const c = $('#composer'); voice.style.top = $('.chat-head').offsetHeight + 'px'; voice.style.bottom = (chat.clientHeight - c.offsetTop) + 'px'; }
   function startVoiceMode(fromClick) {
     voiceMode = true; voice.hidden = false; placeVoice();
     $('#chat-voice').setAttribute('aria-pressed', 'true');
@@ -463,6 +580,9 @@
   window.addEventListener('resize', () => { if (voiceMode) placeVoice(); });
 
   /* ------------------------------------------------------------ boucle */
+  const narrow = window.matchMedia('(max-width: 700px)');
+  const frameMap = () => map.setAttribute('viewBox', narrow.matches ? '110 40 800 677' : '0 0 1000 700');
+  frameMap(); narrow.addEventListener('change', frameMap);
   buildMap();
   buildCams();
   applyLang();

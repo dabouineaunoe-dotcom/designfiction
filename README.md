@@ -12,11 +12,18 @@ Organisme, chiffres, articles et unités sont imaginaires. Le site n'est affili�
 - **Vos droits** : durées de conservation, accès, contestation.
 - **VIGIE**, l'agent conversationnel, à l'écrit et à la voix.
 
+## Direction artistique
+
+Style néon cyberpunk : fond nuit violette, cyan pour l'IA et les drones, rose pour les alertes et l'habitant, jaune pour les actions et les navettes. Titres en Orbitron, texte en Rajdhani, étiquettes et identifiants en Share Tech Mono ; panneaux à angles vifs, coins coupés, halos lumineux et trame de balayage. Les couleurs et les polices sont réglées en tête de `css/style.css`.
+
+- **Carte d'intervention** : vue tactique avec tissu urbain, massifs en courbes de niveau, rivières lumineuses, balayage radar depuis le centre de supervision, secteurs hexagonaux colorés selon leur niveau d'alerte, unités orientées dans leur sens de marche avec sillage et trajet vers leur cible, réticules d'intervention. Un clic sur une unité ou une intervention ouvre sa fiche (état, batterie, délai) ; la légende sert de filtre.
+- **Canal de conversation** : console « VIGIE // CANAL 17 » avec messages horodatés, affichage progressif des réponses, suivi d'unité à barre segmentée, vue caméra intégrée et mode vocal avec égaliseur.
+
 ## L'agent VIGIE
 
 Deux moteurs :
 
-1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français, l'anglais et l'espagnol (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
+1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français, l'anglais et l'espagnol (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur, état d'une unité (« Que fait M-04 ? ») ou d'une intervention par sa référence. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
 2. **Moteur étendu** (`js/llm.js`), facultatif : quand la page est ouverte comme artefact Claude, une case « Claude » apparaît dans l'en-tête de la conversation. VIGIE répond alors avec Claude, avec le même cadre et des outils qui agissent sur la même simulation. En cas d'échec, le moteur embarqué prend le relais.
 
 ### Mode vocal

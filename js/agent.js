@@ -11,7 +11,7 @@
   const STOP = {
     fr: [' le ', ' la ', ' les ', ' est ', ' je ', ' une ', ' des ', ' du ', ' pas ', ' que ', ' quoi ', ' comment ', ' bonjour ', ' merci ', ' vous ', ' tu ', ' ou ', ' qui ', ' peux ', ' quelle ', ' y a ', ' il ', ' sur ', ' au ', ' aux ', ' ce ', ' moi ', ' salut ', ' envoie ', ' combien ', ' suis ', ' veux ', ' et ', ' c est ', ' j ai ', ' ne ', ' vers '],
     en: [' the ', ' is ', ' are ', ' you ', ' what ', ' how ', ' where ', ' please ', ' hello ', ' hi ', ' thanks ', ' can ', ' my ', ' i ', ' to ', ' of ', ' it ', ' do ', ' does ', ' who ', ' there ', ' need ', ' want ', ' send ', ' many ', ' and ', ' at ', ' right now ', ' this '],
-    es: [' el ', ' los ', ' las ', ' es ', ' una ', ' que ', ' como ', ' donde ', ' hola ', ' gracias ', ' por ', ' para ', ' yo ', ' hay ', ' esta ', ' puedes ', ' quien ', ' cual ', ' cuantos ', ' necesito ', ' quiero ', ' envia ', ' y ', ' mi ', ' al ', ' del ', ' ahora ', ' buenas ', ' usted ']
+    es: [' el ', ' los ', ' las ', ' es ', ' una ', ' que ', ' como ', ' donde ', ' hola ', ' gracias ', ' por ', ' para ', ' yo ', ' hay ', ' esta ', ' puedes ', ' quien ', ' cual ', ' cuantos ', ' necesito ', ' quiero ', ' envia ', ' y ', ' mi ', ' al ', ' del ', ' ahora ', ' buenas ', ' usted ', ' la ', ' hace ', ' unidad ', ' lo ', ' se ', ' con ', ' va ', ' estoy ']
   };
   function detectLang(n, fallback) {
     const sc = {};
@@ -301,6 +301,22 @@
     }) }),
     thanks: () => ({ text: P({ fr: pick(['Je vous en prie. Je reste en veille.', 'À votre service. Bonne route.']), en: pick(['You are welcome. I remain on watch.', 'At your service. Safe travels.']), es: pick(['De nada. Sigo de guardia.', 'A su servicio. Buen camino.']) }) }),
     bye: () => ({ text: P({ fr: 'Au revoir. Si vous rentrez à pied cette nuit, pensez au retour accompagné.', en: 'Goodbye. If you are walking home tonight, remember the escorted ride.', es: 'Adiós. Si vuelve a pie esta noche, recuerde el regreso acompañado.' }) }),
+    unitRef(u) {
+      const st = P(I18N.ui[lang]['us.' + u.status]).toLowerCase(), sec = sname(Sim.nearestSector(u)), b = Math.round(u.battery);
+      const inc = u.mission && Sim.incidents.find((i) => i.id === u.mission);
+      const eta = u.status === 'mission' || (u.status === 'escort' && u.mission === 'pickup') ? Sim.unitEta(u) : 0;
+      const job = inc ? P({ fr: ` Mission : ${tname(inc.type).toLowerCase()} (${inc.id})${eta ? ', arrivée dans ' + fmt(eta) : ''}.`, en: ` Task: ${tname(inc.type).toLowerCase()} (${inc.id})${eta ? ', arriving in ' + fmt(eta) : ''}.`, es: ` Misión: ${tname(inc.type).toLowerCase()} (${inc.id})${eta ? ', llega en ' + fmt(eta) : ''}.` }) : (eta ? P({ fr: ` Prise en charge dans ${fmt(eta)}.`, en: ` Pick-up in ${fmt(eta)}.`, es: ` Recogida en ${fmt(eta)}.` }) : '');
+      return { text: P({ fr: `${cap(unitLabel(u))} : ${st}, secteur ${sec}, batterie ${b} %.${job}`, en: `${cap(unitLabel(u))}: ${st}, district ${sec}, battery ${b}%.${job}`, es: `${cap(unitLabel(u))}: ${st}, sector ${sec}, batería ${b} %.${job}` }), actions: [{ type: 'unit', unit: u.id, sector: Sim.nearestSector(u).id, inc: inc ? inc.id : undefined, quiet: true }] };
+    },
+    incidentRef(i) {
+      const st = P(I18N.ui[lang]['st.' + i.status]).toLowerCase(), sec = sname(Sim.sector(i.sector));
+      const u = i.unitId ? Sim.units.find((x) => x.id === i.unitId) : null;
+      const who = u ? P({ fr: ` Unité affectée : ${unitLabel(u)}${i.status === 'assigned' ? ', arrivée dans ' + fmt(i.eta) : ''}.`, en: ` Assigned unit: ${unitLabel(u)}${i.status === 'assigned' ? ', arriving in ' + fmt(i.eta) : ''}.`, es: ` Unidad asignada: ${unitLabel(u)}${i.status === 'assigned' ? ', llega en ' + fmt(i.eta) : ''}.` }) : '';
+      const human = i.human ? P({ fr: ' Un opérateur humain suit cette intervention.', en: ' A human operator is following this intervention.', es: ' Un operador humano sigue esta intervención.' }) : '';
+      const src = i.source === 'citizen' ? P({ fr: 'signalement habitant', en: 'resident report', es: 'aviso vecinal' }) : P({ fr: 'détection capteur', en: 'sensor detection', es: 'detección por sensor' });
+      return { text: P({ fr: `${i.id} : ${tname(i.type).toLowerCase()}, ${sec}, gravité ${i.sev} sur 3 (${src}). État : ${st}.${who}${human}`, en: `${i.id}: ${tname(i.type).toLowerCase()}, ${sec}, severity ${i.sev} of 3 (${src}). Status: ${st}.${who}${human}`, es: `${i.id}: ${tname(i.type).toLowerCase()}, ${sec}, gravedad ${i.sev} de 3 (${src}). Estado: ${st}.${who}${human}` }), actions: u && i.status !== 'resolved' ? [{ type: 'unit', unit: u.id, sector: i.sector, inc: i.id, quiet: true }] : [] };
+    },
+    unknownRef: () => ({ text: P({ fr: "Je ne trouve pas cette référence dans les interventions des dernières heures. Vérifiez le numéro, ou demandez-moi la liste des interventions ouvertes.", en: 'I cannot find that reference among the interventions of the last few hours. Check the number, or ask me for the list of open interventions.', es: 'No encuentro esa referencia entre las intervenciones de las últimas horas. Compruebe el número o pídame la lista de intervenciones abiertas.' }) }),
     cancel: () => ({ text: P({ fr: "C'est annulé. Rien n'a été envoyé.", en: 'Cancelled. Nothing was sent.', es: 'Cancelado. No se ha enviado nada.' }) }),
     noted: () => ({ text: P({ fr: "C'est noté et transmis à l'opérateur qui suit l'intervention. Autre chose ?", en: 'Noted and passed on to the operator following the intervention. Anything else?', es: 'Anotado y transmitido al operador que sigue la intervención. ¿Algo más?' }) }),
     fallback: () => ({ text: P({
@@ -344,6 +360,12 @@
       else if (pend.intent === 'detail' && !intent && !s) out = R.noted();
     }
     if (!out && pend && intent === 'no') out = R.cancel();
+    // référence directe à une intervention (GRE-36-0412) ou à une unité (M-04)
+    if (!out && intent !== 'emergency') {
+      const ir = u.n.match(/ gre 36 (\d{3,4}) /), ur = u.n.match(/ ([mcn]) 0?(\d{1,2}) /);
+      if (ir) { const inc = Sim.incidents.find((i) => i.id.endsWith('-' + ir[1].padStart(4, '0'))); out = inc ? R.incidentRef(inc) : R.unknownRef(); }
+      else if (ur && !['dispatch', 'report', 'shuttle_req'].includes(intent)) { const un = Sim.units.find((x) => x.id === ur[1].toUpperCase() + '-' + ur[2].padStart(2, '0')); if (un) out = R.unitRef(un); }
+    }
 
     if (!out) {
       // un signalement implicite : « on m'a volé mon vélo à la gare »
@@ -379,7 +401,7 @@
     if (!out) out = ctx.turns <= 1 && !u.n.trim() ? R.greeting() : R.fallback();
 
     if (out.pending) { ctx.pending = out.pending; }
-    else if (!ctx.pending && out.actions && out.actions.some((a) => a.inc)) ctx.pending = { intent: 'detail' };
+    else if (!ctx.pending && out.actions && out.actions.some((a) => a.inc && !a.quiet)) ctx.pending = { intent: 'detail' };
     if (s) ctx.lastSector = s;
     ctx.lastIntent = intent;
     return { text: out.text, actions: out.actions || [], chips: out.chips || [], lang, urgent: !!out.urgent, intent };
