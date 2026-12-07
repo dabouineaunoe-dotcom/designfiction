@@ -13,7 +13,7 @@
     } catch (e) { return null; }
   })();
 
-  const LANG_NAME = { fr: 'français', en: 'English', es: 'español' };
+  const LANG_NAME = { fr: 'français', en: 'English', es: 'español', ar: 'العربية (arabe standard moderne)', tr: 'Türkçe' };
 
   function stateDigest() {
     const s = Sim.summary();

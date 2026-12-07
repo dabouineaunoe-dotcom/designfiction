@@ -11,13 +11,16 @@
   const T = (k) => I.ui[lang][k] ?? I.ui.fr[k] ?? k;
   const P = (o) => (o && typeof o === 'object' ? o[lang] ?? o.fr : o);
   const loc = () => I.locale[lang];
+  const locFmt = () => I.locale[lang] + '-u-nu-latn'; // chiffres occidentaux partout, arabe compris
   const now36 = () => { const d = new Date(); d.setFullYear(2036); return d; };
-  const hm = (d) => { const x = new Date(d); x.setFullYear(2036); return x.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); };
-  const fmtDur = (sec) => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} min ${String(s).padStart(2, '0')}` : `${s} s`; };
+  const hm = (d) => { const x = new Date(d); x.setFullYear(2036); return x.toLocaleTimeString(locFmt(), { hour: '2-digit', minute: '2-digit' }); };
+  const DUR = { ar: ['د', 'ث'], tr: ['dk', 'sn'] };
+  const fmtDur = (sec) => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60, u = DUR[lang] || ['min', 's']; return m ? `${m} ${u[0]} ${String(s).padStart(2, '0')}` : `${s} ${u[1]}`; };
 
   /* ------------------------------------------------------------ langue */
   function applyLang() {
     document.documentElement.lang = lang;
+    document.documentElement.dir = I.rtl.includes(lang) ? 'rtl' : 'ltr';
     $$('[data-i18n]').forEach((el) => { el.textContent = T(el.dataset.i18n); });
     $$('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
     $$('[data-i18n-title]').forEach((el) => { el.title = T(el.dataset.i18nTitle); el.setAttribute('aria-label', T(el.dataset.i18nTitle)); });
@@ -32,7 +35,7 @@
   function renderLive() {
     const s = Sim.summary();
     const d = now36();
-    $('#top-tag').textContent = 'Grenoble · ' + d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + hm(d);
+    $('#top-tag').textContent = (lang === 'ar' ? 'غرونوبل' : 'Grenoble') + ' · ' + d.toLocaleDateString(locFmt(), { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + hm(d);
     $('#hero-status').textContent = '> ' + T('hero.h1').replace('{n}', s.active).replace('{d}', fmtDur(s.avgResp));
     const k = [['kpi.inc', s.active, '', s.critical > 0], ['kpi.drones', s.dronesAir, '/' + s.dronesTotal], ['kpi.robots', s.robotsOut, '/' + s.robotsTotal], ['kpi.shuttles', s.shuttlesOn, '/' + s.shuttlesTotal], ['kpi.bio', s.bioActive, ''], ['kpi.resolved', s.resolvedToday, '']];
     $('#kpis').innerHTML = k.map(([key, v, suf, alert]) => `<div class="${alert ? 'alert' : ''}"><dt>${esc(T(key))}</dt><dd>${v}${suf ? `<small>${suf}</small>` : ''}</dd></div>`).join('');
@@ -48,8 +51,8 @@
 
   function renderTicker() {
     const items = Sim.incidents.slice(0, 8).map((i) => `<span class="${i.sev === 3 ? 'sev3' : ''}">${hm(i.t)} · <b>${esc(P(I.types[i.type]))}</b> · ${esc(P(Sim.sector(i.sector).name))} · ${esc(T('st.' + i.status))}</span>`);
-    items.splice(3, 0, `<span>${esc(P({ fr: 'Retour accompagné en navette : de 21 h à 5 h, gratuit, sur demande à VIGIE', en: 'Escorted shuttle ride: 9 pm to 5 am, free, on request to VIGIE', es: 'Regreso acompañado en lanzadera: de 21 h a 5 h, gratis, pidiéndolo a VIGIE' }))}</span>`);
-    items.push(`<span>${esc(P({ fr: 'Prochaine séance publique du Conseil citoyen de la vigilance : 15 janvier 2037', en: 'Next public session of the Citizens’ Vigilance Council: 15 January 2037', es: 'Próxima sesión pública del Consejo ciudadano de vigilancia: 15 de enero de 2037' }))}</span>`);
+    items.splice(3, 0, `<span>${esc(P({ fr: 'Retour accompagné en navette : de 21 h à 5 h, gratuit, sur demande à VIGIE', en: 'Escorted shuttle ride: 9 pm to 5 am, free, on request to VIGIE', es: 'Regreso acompañado en lanzadera: de 21 h a 5 h, gratis, pidiéndolo a VIGIE', ar: 'العودة المرافَقة بالحافلة: من الساعة 21 إلى 5، مجانًا، عند الطلب من VIGIE', tr: 'Mekikle refakatli dönüş: 21.00–05.00 arası, ücretsiz, VIGIE\'den talep edin' }))}</span>`);
+    items.push(`<span>${esc(P({ fr: 'Prochaine séance publique du Conseil citoyen de la vigilance : 15 janvier 2037', en: 'Next public session of the Citizens’ Vigilance Council: 15 January 2037', es: 'Próxima sesión pública del Consejo ciudadano de vigilancia: 15 de enero de 2037', ar: 'الجلسة العلنية المقبلة لمجلس اليقظة المواطني: 15 يناير 2037', tr: 'Vatandaş Gözetim Konseyi\'nin bir sonraki halka açık oturumu: 15 Ocak 2037' }))}</span>`);
     $('#ticker').innerHTML = items.join('');
   }
 
@@ -212,7 +215,7 @@
       g.classList.toggle('lv1', lv === 1); g.classList.toggle('lv2', lv === 2); g.classList.toggle('focus', g.dataset.s === focusSector);
     });
     $$('.m-iss', map).forEach((t) => { const v = Sim.safety(t.dataset.s); t.textContent = 'ISS ' + v; t.setAttribute('class', 'm-iss ' + (v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'bad')); });
-    $('#map-clock').textContent = now36().toLocaleTimeString(loc());
+    $('#map-clock').textContent = now36().toLocaleTimeString(locFmt());
     updateCard();
   }
   // fiche d'une unité ou d'une intervention
@@ -247,7 +250,7 @@
   }
   card.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.a === 'ask' && sel) { const id = sel.id; openChat(); send(sel.type === 'unit' ? P({ fr: `Que fait l'unité ${id} ?`, en: `What is unit ${id} doing?`, es: `¿Qué hace la unidad ${id}?` }) : P({ fr: `Où en est l'intervention ${id} ?`, en: `What is the status of intervention ${id}?`, es: `¿Cómo va la intervención ${id}?` })); }
+    if (b.dataset.a === 'ask' && sel) { const id = sel.id; openChat(); send(sel.type === 'unit' ? P({ fr: `Que fait l'unité ${id} ?`, en: `What is unit ${id} doing?`, es: `¿Qué hace la unidad ${id}?`, ar: `ماذا تفعل الوحدة ${id}؟`, tr: `${id} birimi ne yapıyor?` }) : P({ fr: `Où en est l'intervention ${id} ?`, en: `What is the status of intervention ${id}?`, es: `¿Cómo va la intervención ${id}?`, ar: `ما وضع التدخل ${id}؟`, tr: `${id} müdahalesi ne durumda?` })); }
     else select();
   });
   function highlight(unitId, sectorId) {
@@ -323,7 +326,7 @@
       ctx.strokeStyle = 'rgba(0,224,234,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W / 2 - 12, H / 2); ctx.lineTo(W / 2 + 12, H / 2); ctx.moveTo(W / 2, H / 2 - 12); ctx.lineTo(W / 2, H / 2 + 12); ctx.stroke();
       ctx.font = '12px "Share Tech Mono", monospace'; ctx.fillStyle = '#00e0ea';
       ctx.fillText(`${info.unit} · 60 m`, 10, 18);
-      const time = now36().toLocaleTimeString(loc()); ctx.fillText(time, W - ctx.measureText(time).width - 10, 18);
+      const time = now36().toLocaleTimeString(locFmt()); ctx.fillText(time, W - ctx.measureText(time).width - 10, 18);
       if (Math.floor(t / 600) % 2) { ctx.fillStyle = '#fd00a6'; ctx.beginPath(); ctx.arc(W - ctx.measureText(time).width - 20, 14, 4, 0, 7); ctx.fill(); }
     }
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { visible = es[0].isIntersecting; }) : null;
@@ -362,16 +365,16 @@
   }
   $('#fleet').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) { openChat(); send(b.dataset.q); } });
   const NEWS_Q = {
-    martinet: { fr: 'Combien de drones sont en vol en ce moment ?', en: 'How many drones are flying right now?', es: '¿Cuántos drones están volando ahora?' },
-    nava: { fr: 'Comment fonctionne le retour accompagné en navette ?', en: 'How does the escorted shuttle ride work?', es: '¿Cómo funciona el regreso acompañado en lanzadera?' },
-    cairn: { fr: 'Que font les robots Cairn ?', en: 'What do the Cairn robots do?', es: '¿Qué hacen los robots Cairn?' },
-    face: { fr: 'Comment fonctionne la reconnaissance faciale ?', en: 'How does facial recognition work?', es: '¿Cómo funciona el reconocimiento facial?' },
-    conseil: { fr: 'Qui te contrôle ?', en: 'Who oversees you?', es: '¿Quién te controla?' },
-    panne: { fr: 'Est-ce que tu te trompes ?', en: 'Do you make mistakes?', es: '¿Te equivocas?' }
+    martinet: { fr: 'Combien de drones sont en vol en ce moment ?', en: 'How many drones are flying right now?', es: '¿Cuántos drones están volando ahora?', ar: 'كم مسيّرة في الجو الآن؟', tr: 'Şu anda kaç dron uçuşta?' },
+    nava: { fr: 'Comment fonctionne le retour accompagné en navette ?', en: 'How does the escorted shuttle ride work?', es: '¿Cómo funciona el regreso acompañado en lanzadera?', ar: 'كيف تعمل العودة المرافَقة بالحافلة؟', tr: 'Mekikle refakatli dönüş nasıl işliyor?' },
+    cairn: { fr: 'Que font les robots Cairn ?', en: 'What do the Cairn robots do?', es: '¿Qué hacen los robots Cairn?', ar: 'ماذا تفعل روبوتات Cairn؟', tr: 'Cairn robotları ne yapıyor?' },
+    face: { fr: 'Comment fonctionne la reconnaissance faciale ?', en: 'How does facial recognition work?', es: '¿Cómo funciona el reconocimiento facial?', ar: 'كيف يعمل التعرّف على الوجه؟', tr: 'Yüz tanıma nasıl işliyor?' },
+    conseil: { fr: 'Qui te contrôle ?', en: 'Who oversees you?', es: '¿Quién te controla?', ar: 'من يراقبك؟', tr: 'Seni kim denetliyor?' },
+    panne: { fr: 'Est-ce que tu te trompes ?', en: 'Do you make mistakes?', es: '¿Te equivocas?', ar: 'هل تخطئين؟', tr: 'Hiç yanılır mısın?' }
   };
-  const fmtDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }); };
+  const fmtDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(locFmt(), { day: 'numeric', month: 'long', year: 'numeric' }); };
   function renderNews() {
-    $('#news').innerHTML = I.news.map((n) => `<button type="button" class="story" data-id="${n.id}"><span class="im"><img src="${n.img}" alt="" loading="lazy" width="800" height="500"></span><span class="b"><span class="meta"><b>${esc(P(n.cat))}</b> · ${esc(fmtDate(n.date))}</span><h3>${esc(P(n.title))}</h3><p>${esc(P(n.lead))}</p><span class="more">${esc(T('news.read'))} →</span></span></button>`).join('');
+    $('#news').innerHTML = I.news.map((n) => `<button type="button" class="story" data-id="${n.id}"><span class="im"><img src="${n.img}" alt="" loading="lazy" width="800" height="500"></span><span class="b"><span class="meta"><b>${esc(P(n.cat))}</b> · ${esc(fmtDate(n.date))}</span><h3>${esc(P(n.title))}</h3><p>${esc(P(n.lead))}</p><span class="more">${esc(T('news.read'))} ${I.rtl.includes(lang) ? '←' : '→'}</span></span></button>`).join('');
   }
   let openArticle = null;
   $('#news').addEventListener('click', (e) => {
@@ -407,7 +410,7 @@
   function closeChat() { stopVoice(); chat.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus(); }
   $$('[data-open-chat]').forEach((b) => b.addEventListener('click', openChat));
   $$('[data-open-voice]').forEach((b) => b.addEventListener('click', () => { openChat(); startVoiceMode(true); }));
-  $$('[data-ask="report"]').forEach((b) => b.addEventListener('click', () => { openChat(); send(P({ fr: 'Je veux signaler un incident', en: 'I want to report an incident', es: 'Quiero avisar de un incidente' })); }));
+  $$('[data-ask="report"]').forEach((b) => b.addEventListener('click', () => { openChat(); send(P({ fr: 'Je veux signaler un incident', en: 'I want to report an incident', es: 'Quiero avisar de un incidente', ar: 'أريد الإبلاغ عن حادث', tr: 'Bir olay bildirmek istiyorum' })); }));
   $('#chat-close').addEventListener('click', closeChat);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !chat.hidden && !$('#article').open) closeChat(); });
   $('#chat-clear').addEventListener('click', () => { Voice.stopSpeaking(); msgs.innerHTML = ''; history = []; trackers.length = 0; Agent.reset(); const w = Agent.welcome(lang); addBot(w.text, w); });
@@ -415,7 +418,7 @@
   speakBtn.setAttribute('aria-pressed', speakOn); speakBtn.hidden = !Voice.canSpeak;
   speakBtn.addEventListener('click', () => { speakOn = !speakOn; store.set('vigie.speak', speakOn ? '1' : '0'); speakBtn.setAttribute('aria-pressed', speakOn); if (!speakOn) Voice.stopSpeaking(); });
 
-  function askSector(id) { openChat(); const n = P(Sim.sector(id).name); send(P({ fr: `Quelle est la situation à ${n} ?`, en: `What is the situation in ${n}?`, es: `¿Cuál es la situación en ${n}?` })); highlight(null, id); }
+  function askSector(id) { openChat(); const n = P(Sim.sector(id).name); send(P({ fr: `Quelle est la situation à ${n} ?`, en: `What is the situation in ${n}?`, es: `¿Cuál es la situación en ${n}?`, ar: `ما الوضع في ${n}؟`, tr: `${n} bölgesinde durum ne?` })); highlight(null, id); }
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function bubble(cls, who) {

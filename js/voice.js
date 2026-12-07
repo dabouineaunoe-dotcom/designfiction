@@ -29,7 +29,7 @@
   })();
 
   // Mots sur lesquels une phrase ne se termine presque jamais : on attend plus longtemps.
-  const HANGING = /(^|\s)(et|mais|donc|ou|car|euh|heu|ben|alors|parce que|puisque|que|qui|de|du|des|à|au|le|la|les|un|une|pour|avec|sur|dans|and|but|so|or|um|uh|because|that|the|a|an|to|of|for|with|in|on|at|y|pero|pues|eh|porque|que|el|los|las|una|para|con|en)$/i;
+  const HANGING = /(^|\s)(و|في|على|من|إلى|الى|مع|ثم|لكن|أو|ve|ama|veya|ile|için|çünkü|bir|şey|et|mais|donc|ou|car|euh|heu|ben|alors|parce que|puisque|que|qui|de|du|des|à|au|le|la|les|un|une|pour|avec|sur|dans|and|but|so|or|um|uh|because|that|the|a|an|to|of|for|with|in|on|at|y|pero|pues|eh|porque|que|el|los|las|una|para|con|en)$/i;
   function heard() {
     const t = text();
     cur.onPartial && cur.onPartial(t);
@@ -131,7 +131,12 @@
   if (synth) { synth.getVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => synth.getVoices(); }
 
   const UNITS = { fr: ['minutes', 'secondes'], en: ['minutes', 'seconds'], es: ['minutos', 'segundos'] };
-  const sayUnits = (t, locale) => { const u = UNITS[locale.slice(0, 2)] || UNITS.fr; return t.replace(/(\d)\s*min\b/g, '$1 ' + u[0]).replace(/(\d)\s*s\b(?!['’])/g, '$1 ' + u[1]); };
+  const sayUnits = (t, locale) => {
+    const l = locale.slice(0, 2);
+    if (l === 'ar') return t.replace(/(\d+)\s+د(?=\s|$|[.,،])/g, '$1 دقيقة').replace(/(\d+)\s+ث(?=\s|$|[.,،])/g, '$1 ثانية');
+    if (l === 'tr') return t.replace(/(\d+)\s+dk\b/g, '$1 dakika').replace(/(\d+)\s+sn\b/g, '$1 saniye');
+    const u = UNITS[l] || UNITS.fr; return t.replace(/(\d)\s*min\b/g, '$1 ' + u[0]).replace(/(\d)\s*s\b(?!['’])/g, '$1 ' + u[1]);
+  };
   const clean = (t) => t.replace(/[·>]/g, ' ').replace(/GRE-36-(\d+)/g, 'GRE 36 $1').replace(/\b([MCN])-0?(\d+)/g, '$1 $2').replace(/«|»|“|”/g, '').replace(/\n+/g, '. ').replace(/\s+/g, ' ').trim();
 
   function speak(textIn, locale, onEnd) {

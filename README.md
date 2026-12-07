@@ -64,6 +64,10 @@ js/app.js           carte, caméras, contenus, conversation, mode vocal
 assets/img/*.svg    illustrations
 ```
 
+## Langues
+
+Français, anglais, espagnol, arabe (de droite à gauche, police Noto Kufi Arabic, chiffres occidentaux) et turc. VIGIE détecte la langue de chaque message, quelle que soit celle de l'interface, et répond dans cette langue ; la dictée et la voix suivent la langue choisie.
+
 ## Ajouter une langue
 
-Ajouter la clé dans `I18N.langs` et `I18N.locale`, traduire `I18N.ui`, les champs `{fr, en, es}` des contenus, puis les réponses et quelques mots-outils dans `js/agent.js`.
+Ajouter la clé dans `I18N.langs` et `I18N.locale` (et `I18N.rtl` si elle s'écrit de droite à gauche), traduire `I18N.ui`, puis ajouter la clé de la langue à chaque objet `{ fr, en, es, ar, tr }` des contenus et des réponses (`js/i18n.js`, `js/agent.js`, `js/sim.js`, `js/app.js`). Pour que VIGIE comprenne la langue, ajouter ses mots-clés dans les tables `KWI`, `KWTYPE` et `KWAND` de `js/agent.js` et des alias de quartiers dans `js/sim.js`.
