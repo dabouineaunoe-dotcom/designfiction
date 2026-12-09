@@ -125,7 +125,7 @@
         <div class="map-stage">
           <svg id="map" viewBox="0 0 1000 700" role="img" aria-labelledby="live-h"></svg>
           <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
-          <div class="hud hud-tl"><b>GRE // VIGIE · TACTIQUE</b><span>45.188°N · 5.724°E · N↑</span></div>
+          <div class="hud hud-tl"><b>GRE // VIGIE · TACTIQUE</b><span>45.188°N · 5.724°E</span></div>
           <div class="hud hud-tr"><i class="rec"></i><span data-i18n="map.live"></span><b id="map-clock"></b></div>
           <div class="hud hud-bl"><span class="scale"></span><span>1 km</span></div>
           <div class="map-card" id="map-card" hidden></div>
@@ -195,6 +195,18 @@
 <button type="button" class="launcher" id="launcher" data-open-chat data-i18n-aria="chat.open" aria-label="Ouvrir la conversation avec VIGIE"><span class="emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="e-tick" d="M24 3v5M24 40v5M3 24h5M40 24h5"/><path class="e-eye" d="M7 24Q24 9 41 24Q24 39 7 24Z"/><circle class="e-iris" cx="24" cy="24" r="6.5"/><circle class="e-pupil" cx="24" cy="24" r="2.6"/></svg></span><span data-i18n="nav.talk">Parler à VIGIE</span></button>
 
 <aside class="chat" id="chat" aria-labelledby="chat-title" hidden>
+  <section class="console-map" aria-labelledby="cm-title">
+    <header class="console-bar">
+      <h2 id="cm-title" data-i18n="console.map"></h2>
+      <dl class="cm-kpis">
+        <div><dt data-i18n="kpi.inc"></dt><dd id="cm-inc"></dd></div>
+        <div><dt data-i18n="kpi.drones"></dt><dd id="cm-dr"></dd></div>
+        <div><dt data-i18n="console.exposed"></dt><dd id="cm-iss"></dd></div>
+      </dl>
+    </header>
+    <div class="console-slot" id="console-map"></div>
+  </section>
+  <div class="console-chat">
   <header class="chat-head">
     <div class="ch-main">
       <span class="emblem" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="e-tick" d="M24 3v5M24 40v5M3 24h5M40 24h5"/><path class="e-eye" d="M7 24Q24 9 41 24Q24 39 7 24Z"/><circle class="e-iris" cx="24" cy="24" r="6.5"/><circle class="e-pupil" cx="24" cy="24" r="2.6"/></svg></span>
@@ -232,6 +244,7 @@
     <p class="voice-heard" id="voice-heard"></p>
     <p class="voice-said" id="voice-said"></p>
     <button type="button" class="btn" id="voice-end" data-i18n="voice.end"></button>
+  </div>
   </div>
 </aside>
 

@@ -45,6 +45,7 @@
     $('#ch-vig-lvl').textContent = `${T('vig.label')} ${v.level}/4`;
     $$('.ch-meter i', vg).forEach((el, k) => el.classList.toggle('on', k < v.level));
     $('#ch-vig-txt').textContent = `${T('vig.' + v.level)} · ${Sim.sector(v.worst).short} ${v.min}`;
+    $('#cm-inc').textContent = s.active; $('#cm-dr').textContent = s.dronesAir + '/' + s.dronesTotal; $('#cm-iss').textContent = `${Sim.sector(v.worst).short} · ${v.min}`;
     renderFeed();
   }
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -62,52 +63,99 @@
   const ISERE = 'M1000 250 C930 250 880 262 820 238 C760 214 740 170 680 162 C620 154 590 196 540 206 C490 216 450 228 400 206 C350 184 320 150 280 116 C240 82 200 72 150 70 C100 68 50 56 0 44';
   const DRAC = 'M250 700 C240 640 236 590 228 540 C218 470 208 420 198 360 C188 300 182 250 178 190 C176 140 172 100 166 72';
   const CITY = 'M190 215 C250 170 330 185 400 205 C470 225 520 205 560 200 C620 175 700 160 760 190 C860 225 960 290 965 380 C960 520 820 640 580 672 C420 690 270 680 238 600 C215 480 195 330 190 215Z';
+  const RAIL = 'M262 40 C272 130 286 210 300 265 C316 330 330 400 372 452 C430 520 560 590 760 700';
+  const AXES = ['M180 410 C320 400 520 392 760 410', 'M335 230 C338 340 336 520 350 690', 'M210 700 C205 560 192 400 190 220', 'M455 300 C560 290 700 300 850 330', 'M300 265 C360 280 410 290 455 300', 'M455 300 C460 400 480 520 500 610', 'M640 235 C640 320 640 400 640 480'];
+  const RING = 'M150 640 C360 652 640 642 940 620';
   const hexPts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
   const layers = {};
-  const unitEls = new Map(), incEls = new Map(), trails = new Map();
-  let sel = null, focusSector = null;
+  const unitEls = new Map(), incEls = new Map(), trails = new Map(), plates = new Map(), heats = new Map();
+  let sel = null, focusSector = null, hlUnit = null;
+
+  // Tissu urbain : îlots générés une fois, à l'intérieur de la ville et hors des rivières.
+  function cityBlocks() {
+    let inside = null; const tmp = [];
+    try {
+      const city = svg('path', { d: CITY, opacity: 0 }, map); tmp.push(city);
+      const riv = [ISERE, DRAC].map((d) => { const r = svg('path', { d, fill: 'none', stroke: '#000', 'stroke-width': 30, opacity: 0 }, map); tmp.push(r); return r; });
+      const pt = map.createSVGPoint();
+      inside = (x, y) => { pt.x = x; pt.y = y; return city.isPointInFill(pt) && !riv.some((r) => r.isPointInStroke(pt)); };
+      inside(500, 400);
+    } catch (e) { inside = null; }
+    if (!inside) { tmp.forEach((t) => t.remove()); svg('rect', { width: 1000, height: 700, fill: 'url(#blocks)', mask: 'url(#cityMask)' }, map); return; }
+    const rnd = mulberry(2036), A = -0.16, cos = Math.cos(A), sin = Math.sin(A);
+    const d = ['', '', '', ''], shadow = [], lights = ['', '', ''];
+    for (let gy = -60; gy < 780; gy += 17) for (let gx = -80; gx < 1100; gx += 21) {
+      const x0 = gx - 500, y0 = gy - 380, x = 500 + x0 * cos - y0 * sin, y = 380 + x0 * sin + y0 * cos;
+      const r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd(), r5 = rnd();
+      if (x < 0 || x > 1000 || y < 0 || y > 700 || !inside(x, y)) continue;
+      const dist = Math.hypot(x - 455, y - 340);
+      if (r1 > Math.max(0.3, 1.25 - dist / 430)) continue;
+      const w = 12 + r2 * 6, h = 9 + r3 * 5, rect = (ox, oy) => `M${(gx - w / 2 + ox).toFixed(1)} ${(gy - h / 2 + oy).toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}z`;
+      d[Math.min(3, Math.floor(r4 * 3) + (dist < 150 ? 1 : 0))] += rect(0, 0); shadow.push(rect(2.5, 2.5));
+      if (r5 < 0.22) lights[Math.floor(r5 * 13.6)] += `M${(gx - w / 4 + r2 * w / 2).toFixed(1)} ${(gy - h / 4 + r3 * h / 2).toFixed(1)}h2.2v2.2h-2.2z`;
+    }
+    tmp.forEach((t) => t.remove());
+    const g = svg('g', { mask: 'url(#cityMask)' }, map), k = svg('g', { transform: 'rotate(-9.17 500 380)' }, g);
+    svg('path', { d: shadow.join(''), fill: '#030208' }, k);
+    ['#150f36', '#1c1547', '#251b5b', '#33267f'].forEach((c, i) => svg('path', { d: d[i], fill: c }, k));
+    [['#fadf27', 'tw1'], ['#00e0ea', 'tw2'], ['#fd00a6', 'tw3']].forEach(([c, cls], i) => svg('path', { d: lights[i], fill: c, class: 'm-light ' + cls }, k));
+  }
 
   function buildMap() {
     map.innerHTML = '';
     const B = Sim.BASE;
     const defs = svg('defs', {}, map);
     defs.innerHTML = `
-      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(0,224,234,.07)"/></pattern>
+      <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(0,224,234,.07)"/><circle cx="0" cy="0" r="1.1" fill="rgba(0,224,234,.28)"/></pattern>
       <pattern id="blocks" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)"><rect x="2" y="2" width="9" height="9" fill="#1d1646"/><rect x="13" y="2" width="9" height="5" fill="#17113a"/><rect x="2" y="13" width="5" height="9" fill="#17113a"/><rect x="9" y="13" width="13" height="9" fill="#221a52"/></pattern>
-      <radialGradient id="cityFade" cx=".48" cy=".5" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <pattern id="parkPat" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="rgba(0,160,140,.2)"/><circle cx="2" cy="2" r="1" fill="rgba(0,224,190,.5)"/></pattern>
+      <radialGradient id="cityFade" cx=".48" cy=".5" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".72" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <mask id="cityMask"><path d="${CITY}" fill="url(#cityFade)"/></mask>
       <radialGradient id="swg" gradientUnits="userSpaceOnUse" cx="${B.x}" cy="${B.y}" r="400"><stop offset="0" stop-color="#00e0ea" stop-opacity=".3"/><stop offset="1" stop-color="#00e0ea" stop-opacity="0"/></radialGradient>
-      <radialGradient id="pinkHaze" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fd00a6" stop-opacity=".16"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="pinkHaze" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7d2bff" stop-opacity=".2"/><stop offset="1" stop-color="#7d2bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="heat"><stop offset="0" stop-color="#fd00a6" stop-opacity=".62"/><stop offset=".55" stop-color="#fd00a6" stop-opacity=".2"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="heatHot"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".8"/><stop offset=".5" stop-color="#fd00a6" stop-opacity=".3"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
+      <radialGradient id="coneG" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="34"><stop offset="0" stop-color="#00e0ea" stop-opacity=".45"/><stop offset="1" stop-color="#00e0ea" stop-opacity="0"/></radialGradient>
       <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>`;
     svg('rect', { width: 1000, height: 700, fill: '#05030d' }, map);
     svg('rect', { width: 1000, height: 700, fill: 'url(#grid)' }, map);
-    svg('circle', { cx: 470, cy: 380, r: 420, fill: 'url(#pinkHaze)' }, map);
-    // tissu urbain
-    svg('rect', { width: 1000, height: 700, fill: 'url(#blocks)', mask: 'url(#cityMask)' }, map);
+    svg('circle', { cx: 470, cy: 380, r: 440, fill: 'url(#pinkHaze)' }, map);
+    cityBlocks();
+    // parcs
+    [[522, 404, 44, 24, -8], [428, 276, 17, 11, 0], [704, 262, 28, 18, 18], [606, 566, 30, 17, 10], [344, 600, 22, 14, -12]].forEach(([cx, cy, rx, ry, rot]) => svg('ellipse', { cx, cy, rx, ry, transform: `rotate(${rot} ${cx} ${cy})`, fill: 'url(#parkPat)', stroke: 'rgba(0,224,190,.45)', 'stroke-dasharray': '2 3' }, map));
     // massifs en courbes de niveau
-    const relief = svg('g', { fill: 'none', stroke: 'rgba(149,91,227,.38)', 'stroke-width': 1 }, map);
+    const relief = svg('g', { fill: 'none', stroke: 'rgba(149,91,227,.42)', 'stroke-width': 1 }, map);
     [[520, 30, 240, 112, -5], [30, 590, 150, 210, 10], [990, 560, 130, 200, -8]].forEach(([cx, cy, rx, ry, rot]) => {
-      svg('ellipse', { cx, cy, rx, ry, transform: `rotate(${rot} ${cx} ${cy})`, fill: 'rgba(26,18,60,.75)' }, relief);
-      [.8, .6, .42, .25].forEach((k, i) => svg('ellipse', { cx: cx + i * 4, cy: cy - i * 3, rx: rx * k, ry: ry * k, transform: `rotate(${rot + i * 5} ${cx} ${cy})`, 'stroke-dasharray': i % 2 ? '2 5' : 'none' }, relief));
+      svg('ellipse', { cx, cy, rx, ry, transform: `rotate(${rot} ${cx} ${cy})`, fill: 'rgba(26,18,60,.8)' }, relief);
+      [.86, .72, .58, .45, .32, .2].forEach((k, i) => svg('ellipse', { cx: cx + i * 3, cy: cy - i * 2.5, rx: rx * k, ry: ry * k, transform: `rotate(${rot + i * 4} ${cx} ${cy})`, 'stroke-dasharray': i % 2 ? '2 5' : 'none', 'stroke-opacity': 1 - i * .1 }, relief));
     });
     [['Chartreuse', 520, 52], ['Vercors', 78, 608], ['Belledonne', 905, 600]].forEach(([n, x, y]) => { svg('text', { class: 'm-geo', x, y, 'text-anchor': 'middle' }, map).textContent = n; });
-    // rivières
-    [[ISERE, 16, 2.6], [DRAC, 11, 2]].forEach(([d, w, c]) => {
-      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w, opacity: .35, filter: 'url(#glow)' }, map);
-      svg('path', { d, fill: 'none', stroke: '#062f3d', 'stroke-width': w, 'stroke-linecap': 'round' }, map);
-      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': c, opacity: .85 }, map);
+    // axes, rocade, voie ferrée
+    const roads = svg('g', { fill: 'none', 'stroke-linecap': 'round' }, map);
+    AXES.concat(RING).forEach((d) => svg('path', { d, stroke: '#4b3bb8', 'stroke-width': 7, opacity: .35, filter: 'url(#glow)' }, roads));
+    AXES.forEach((d) => svg('path', { d, stroke: '#3a2f7a', 'stroke-width': 4.5 }, roads));
+    svg('path', { d: RING, stroke: '#3a2f7a', 'stroke-width': 6.5 }, roads);
+    AXES.forEach((d) => svg('path', { d, stroke: 'rgba(197,162,255,.5)', 'stroke-width': 1 }, roads));
+    svg('path', { d: RING, stroke: 'rgba(197,162,255,.65)', 'stroke-width': 1, 'stroke-dasharray': '10 8' }, roads);
+    svg('path', { d: RAIL, stroke: '#8f86c4', 'stroke-width': 5, 'stroke-dasharray': '1.4 5', opacity: .38, 'stroke-linecap': 'butt' }, roads);
+    svg('path', { d: RAIL, stroke: '#8f86c4', 'stroke-width': 1, opacity: .55 }, roads);
+    // circulation : phares qui filent sur les axes
+    AXES.concat(RING).forEach((d, i) => svg('path', { d, class: 'm-traffic' + (i % 2 ? ' rev' : ''), style: `animation-duration:${7 + (i * 1.7) % 6}s` }, roads));
+    // rivières : halo, lit, fil d'eau, courant
+    [[ISERE, 17, 2.6], [DRAC, 12, 2]].forEach(([d, w, c]) => {
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w, opacity: .4, filter: 'url(#glow)' }, map);
+      svg('path', { d, fill: 'none', stroke: '#052a38', 'stroke-width': w, 'stroke-linecap': 'round' }, map);
+      svg('path', { d, fill: 'none', stroke: '#0b5a70', 'stroke-width': w - 6, opacity: .7 }, map);
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': c, opacity: .9 }, map);
+      svg('path', { d, class: 'm-flow' }, map);
     });
+    // ponts
+    const bridges = svg('g', { 'stroke-linecap': 'round' }, map);
+    [[453, 200, 458, 236], [541, 190, 546, 222], [397, 190, 391, 222], [333, 142, 314, 168], [641, 146, 646, 178], [184, 300, 212, 296], [195, 410, 223, 406], [213, 540, 243, 536]].forEach(([x1, y1, x2, y2]) => { svg('line', { x1, y1, x2, y2, stroke: '#3a2f7a', 'stroke-width': 6 }, bridges); svg('line', { x1, y1, x2, y2, stroke: '#c5a2ff', 'stroke-width': 1.6 }, bridges); });
     svg('text', { class: 'm-river', x: 915, y: 232, transform: 'rotate(4 915 232)', 'text-anchor': 'middle' }, map).textContent = 'ISÈRE';
     svg('text', { class: 'm-river', x: 180, y: 460, transform: 'rotate(-81 180 460)', 'text-anchor': 'middle' }, map).textContent = 'DRAC';
-    // axes
-    const roads = svg('g', { fill: 'none', 'stroke-linecap': 'round' }, map);
-    const AX = ['M180 410 C320 400 520 392 760 410', 'M335 230 C338 340 336 520 350 690', 'M210 700 C205 560 192 400 190 220', 'M455 300 C560 290 700 300 850 330', 'M300 265 C360 280 410 290 455 300', 'M455 300 C460 400 480 520 500 610', 'M640 235 C640 320 640 400 640 480'];
-    AX.forEach((d) => svg('path', { d, stroke: '#3a2f7a', 'stroke-width': 4 }, roads));
-    AX.forEach((d) => svg('path', { d, stroke: 'rgba(197,162,255,.35)', 'stroke-width': 1 }, roads));
-    svg('path', { d: 'M150 640 C360 652 640 642 940 620', stroke: '#3a2f7a', 'stroke-width': 6 }, roads);
-    svg('path', { d: 'M150 640 C360 652 640 642 940 620', stroke: 'rgba(197,162,255,.5)', 'stroke-width': 1, 'stroke-dasharray': '10 8' }, roads);
     // lignes de navettes Nava
-    const lines = svg('g', { fill: 'none', stroke: '#fadf27', 'stroke-opacity': .32, 'stroke-width': 1.6, 'stroke-dasharray': '2 7', 'stroke-linecap': 'round' }, map);
+    const lines = svg('g', { fill: 'none', stroke: '#fadf27', 'stroke-opacity': .4, 'stroke-width': 1.6, 'stroke-dasharray': '2 7', 'stroke-linecap': 'round' }, map);
     ['M215 120 C260 190 280 230 300 265 C380 280 420 290 455 300 C560 300 700 310 850 330', 'M300 520 C330 450 400 430 430 420 C520 430 600 460 640 480 C600 540 540 590 500 610', 'M285 370 C340 340 400 320 455 300 C520 270 600 240 640 235'].forEach((d) => svg('path', { d }, lines));
     // téléphérique de la Bastille
     svg('path', { d: 'M452 238 L440 156', stroke: '#c5a2ff', 'stroke-width': 1.2, 'stroke-dasharray': '2 4' }, map);
@@ -116,47 +164,71 @@
     const ticks = svg('g', { stroke: 'rgba(0,224,234,.45)', 'stroke-width': 1 }, map);
     for (let x = 50; x < 1000; x += 50) { const l = x % 100 ? 5 : 10; svg('path', { d: `M${x} 0v${l}M${x} 700v${-l}` }, ticks); }
     for (let y = 50; y < 700; y += 50) { const l = y % 100 ? 5 : 10; svg('path', { d: `M0 ${y}h${l}M1000 ${y}h${-l}` }, ticks); }
-    for (let x = 200; x < 1000; x += 200) for (let y = 100; y < 700; y += 200) svg('path', { d: `M${x - 5} ${y}h10M${x} ${y - 5}v10`, stroke: 'rgba(0,224,234,.3)' }, ticks);
     // portée radar du centre de supervision
-    const radar = svg('g', { fill: 'none', stroke: 'rgba(0,224,234,.16)', 'stroke-dasharray': '2 7' }, map);
+    const radar = svg('g', { fill: 'none', stroke: 'rgba(0,224,234,.18)', 'stroke-dasharray': '2 7' }, map);
     [130, 260, 390].forEach((r) => svg('circle', { cx: B.x, cy: B.y, r }, radar));
     const sweep = svg('g', { class: 'sweep', style: `transform-origin:${B.x}px ${B.y}px` }, map);
     const a = (Math.PI / 180) * 38;
     svg('path', { d: `M${B.x} ${B.y} L${B.x + 400} ${B.y} A400 400 0 0 0 ${(B.x + 400 * Math.cos(a)).toFixed(1)} ${(B.y - 400 * Math.sin(a)).toFixed(1)}Z`, fill: 'url(#swg)' }, sweep);
     svg('path', { d: `M${B.x} ${B.y} L${B.x + 400} ${B.y}`, stroke: '#00e0ea', 'stroke-width': 1.2, opacity: .55 }, sweep);
+    // rose des vents
+    const rose = svg('g', { class: 'm-geo', transform: 'translate(936 118)' }, map);
+    svg('circle', { r: 21, fill: 'rgba(5,3,13,.6)', stroke: 'rgba(0,224,234,.45)' }, rose);
+    svg('path', { d: 'M0 -21v6M0 21v-6M-21 0h6M21 0h-6', stroke: 'rgba(0,224,234,.7)' }, rose);
+    svg('path', { d: 'M0 -15L5 3L0 -1L-5 3Z', fill: '#00e0ea' }, rose); svg('path', { d: 'M0 15L5 3L0 -1L-5 3Z', fill: 'rgba(143,180,192,.35)' }, rose);
+    svg('text', { y: -26, 'text-anchor': 'middle', style: 'fill:#00e0ea;letter-spacing:0' }, rose).textContent = 'N';
 
+    layers.heat = svg('g', {}, map);
     layers.zones = svg('g', {}, map);
     layers.trails = svg('g', {}, map);
     layers.inc = svg('g', {}, map);
     // centre de supervision
     const b = svg('g', { transform: `translate(${B.x} ${B.y})` }, map);
+    svg('circle', { class: 'base-ring', r: 16, fill: 'none', stroke: '#fadf27', 'stroke-width': 1 }, b);
     svg('rect', { x: -9, y: -9, width: 18, height: 18, transform: 'rotate(45)', fill: '#05030d', stroke: '#fadf27', 'stroke-width': 2, style: 'filter:drop-shadow(0 0 6px #fadf27)' }, b);
     svg('rect', { x: -3.5, y: -3.5, width: 7, height: 7, transform: 'rotate(45)', fill: '#fadf27' }, b);
     layers.units = svg('g', {}, map);
     layers.labels = svg('g', {}, map);
+    plates.clear(); heats.clear();
     Sim.SECTORS.forEach((s) => {
+      heats.set(s.id, svg('circle', { class: 'm-heat', cx: s.x, cy: s.y, r: 96, fill: 'url(#heat)', opacity: 0 }, layers.heat));
       const g = svg('g', { class: 'm-zone', tabindex: 0, role: 'button', 'data-s': s.id }, layers.zones);
       svg('polygon', { points: hexPts(s.x, s.y, 56) }, g);
+      svg('polygon', { class: 'in', points: hexPts(s.x, s.y, 49) }, g);
       const ask = () => askSector(s.id);
       g.addEventListener('click', ask);
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ask(); } });
+      // plaque du secteur : nom, jauge d'indice de sûreté, valeur
+      const below = false;
+      const p = svg('g', { class: 'm-plate', transform: `translate(${below ? s.x - 22 : s.x} ${below ? s.y + 62 : s.y - 58})` }, layers.labels), pk = svg('g', { class: 'pk' }, p);
+      svg('text', { class: 'm-label', y: below ? 11 : -11, 'text-anchor': 'middle' }, pk).textContent = s.short;
+      const bar = svg('g', { transform: `translate(-29 ${below ? 16 : -7})` }, pk);
+      svg('rect', { width: 38, height: 3, fill: 'rgba(255,255,255,.16)' }, bar);
+      plates.set(s.id, { p, fill: svg('rect', { class: 'f', width: 38, height: 3 }, bar), num: svg('text', { class: 'm-iss', x: 43, y: 4.6 }, bar) });
     });
     unitEls.clear(); incEls.clear(); trails.clear();
+    fitMap();
   }
-  function renderSectorLabels() {
-    if (!layers.labels) return;
-    layers.labels.innerHTML = '';
-    Sim.SECTORS.forEach((s) => { svg('text', { x: s.id === 'presquile' ? s.x - 25 : s.x, y: s.id === 'presquile' ? s.y + 76 : s.y - 62, 'text-anchor': 'middle', class: 'm-label' }, layers.labels).textContent = s.short; });
-    Sim.SECTORS.forEach((s) => { svg('text', { x: s.id === 'presquile' ? s.x - 25 : s.x, y: s.id === 'presquile' ? s.y + 92 : s.y - 46, 'text-anchor': 'middle', class: 'm-iss', 'data-s': s.id }, layers.labels); });
-    $$('.m-zone', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name)));
+  // Taille des étiquettes et des symboles constante à l'écran, quelle que soit la largeur de la carte.
+  function fitMap() {
+    const r = map.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const vb = map.viewBox.baseVal, sc = Math.min(r.width / vb.width, r.height / vb.height);
+    map.style.setProperty('--k', Math.min(2.6, Math.max(1, (sc < 0.6 ? 0.84 : 0.98) / sc)).toFixed(2));
+    map.style.setProperty('--ku', Math.min(2, Math.max(1, 0.74 / sc)).toFixed(2));
   }
+  const mapObserver = 'ResizeObserver' in window ? new ResizeObserver(fitMap) : null;
+  if (mapObserver) mapObserver.observe(map);
+  function renderSectorLabels() { $$('.m-zone', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name))); }
   function unitShape(u) {
     const g = svg('g', { class: `m-unit k-${u.kind}`, 'data-id': u.id }, layers.units);
     const link = svg('line', { class: `m-link k-${u.kind}`, x1: 0, y1: 0, x2: 0, y2: 0 }, g);
+    const tgt = svg('path', { class: `m-tgt k-${u.kind}`, d: 'M-8 -4V-8H-4M4 -8H8V-4M8 4V8H4M-4 8H-8V4' }, g);
     svg('circle', { r: 17, fill: 'transparent' }, g);
+    svg('circle', { class: 'cover', r: 27, fill: 'none' }, g);
     svg('circle', { class: 'ring', r: 15, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, g);
     const r = svg('g', { class: 'rot' }, g);
     if (u.kind === 'drone') {
+      svg('path', { class: 'cone', d: 'M0 -3L-12 -30A32 32 0 0 1 12 -30Z', fill: 'url(#coneG)' }, r);
       svg('path', { class: 'gl', d: 'M-6.5 -6.5L6.5 6.5M-6.5 6.5L6.5 -6.5', 'stroke-width': 1.6, fill: 'none' }, r);
       [[-7, -7], [7, -7], [-7, 7], [7, 7]].forEach(([x, y]) => svg('circle', { class: 'gl', cx: x, cy: y, r: 2.7, 'stroke-width': 0 }, r));
       svg('path', { d: 'M0 -5.5L3.6 3.2L-3.6 3.2Z', fill: '#fff' }, r);
@@ -167,17 +239,19 @@
     } else {
       svg('rect', { class: 'gl', x: -5, y: -9.5, width: 10, height: 19, rx: 5, 'stroke-width': 0 }, r);
       svg('rect', { x: -3, y: -6.5, width: 6, height: 3.5, rx: 1.5, fill: '#05030d' }, r);
+      svg('path', { d: 'M-3 -10.5h2M1 -10.5h2', stroke: '#fff', 'stroke-width': 1.4 }, r);
     }
     svg('text', { x: 14, y: 4 }, g).textContent = u.id;
     g.addEventListener('click', (e) => { e.stopPropagation(); select('unit', u.id); });
-    return { g, r, link, rot: 0 };
+    return { g, r, link, tgt, rot: 0 };
   }
   function incShape(i) {
     const g = svg('g', { class: `m-inc sev${i.sev}`, transform: `translate(${i.x.toFixed(1)} ${i.y.toFixed(1)})` }, layers.inc);
     const k = svg('g', { class: 'g' }, g);
     svg('circle', { r: 18, fill: 'transparent' }, k);
+    svg('circle', { class: 'shock', r: 14, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, k);
     svg('circle', { class: 'pulse', r: 11, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, k);
-    svg('circle', { class: 'spin', r: 13, fill: 'rgba(253,0,166,.12)', stroke: 'currentColor', 'stroke-width': i.sev === 3 ? 2.4 : 1.4, 'stroke-dasharray': '5 4' }, k);
+    svg('circle', { class: 'spin', r: 13, fill: 'rgba(253,0,166,.14)', stroke: 'currentColor', 'stroke-width': i.sev === 3 ? 2.4 : 1.4, 'stroke-dasharray': '5 4' }, k);
     svg('path', { d: 'M-19 0h8M11 0h8M0 -19v8M0 11v8', stroke: 'currentColor', 'stroke-width': 1.4 }, k);
     svg('circle', { class: 'core', r: 3.2, fill: 'currentColor' }, k);
     svg('text', { x: 22, y: -8 }, g).textContent = '#' + i.id.slice(-4);
@@ -194,16 +268,18 @@
       if (moving) { const target = Math.atan2(dy, dx) * 180 / Math.PI + 90; o.rot += ((target - o.rot + 540) % 360) - 180; o.r.style.transform = `rotate(${o.rot.toFixed(1)}deg)`; }
       const busy = u.status === 'mission' || u.status === 'escort' || u.status === 'return';
       o.link.setAttribute('x2', busy ? dx.toFixed(1) : 0); o.link.setAttribute('y2', busy ? dy.toFixed(1) : 0);
-      o.link.style.display = busy && moving ? '' : 'none';
+      o.link.style.display = o.tgt.style.display = busy && moving ? '' : 'none';
+      o.tgt.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
       o.g.classList.toggle('off', u.status === 'charging');
       o.g.classList.toggle('busy', busy || u.status === 'onscene');
-      o.g.classList.toggle('sel', !!sel && sel.type === 'unit' && sel.id === u.id);
+      o.g.classList.toggle('on', u.status === 'onscene');
+      o.g.classList.toggle('sel', (!!sel && sel.type === 'unit' && sel.id === u.id) || hlUnit === u.id);
       // sillage
       let t = trails.get(u.id);
       if (!t) { t = { pts: [], el: svg('path', { class: `m-trail k-${u.kind}` }, layers.trails) }; trails.set(u.id, t); }
       const last = t.pts[t.pts.length - 1];
       if (u.status === 'charging') t.pts.length = 0;
-      else if (!last || Math.hypot(last[0] - u.x, last[1] - u.y) > 3) { t.pts.push([u.x, u.y]); if (t.pts.length > 14) t.pts.shift(); }
+      else if (!last || Math.hypot(last[0] - u.x, last[1] - u.y) > 3) { t.pts.push([u.x, u.y]); if (t.pts.length > 16) t.pts.shift(); }
       t.el.setAttribute('d', t.pts.length > 1 ? 'M' + t.pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') : '');
     });
     const open = Sim.incidents.filter((i) => i.status !== 'resolved');
@@ -211,10 +287,13 @@
     incEls.forEach((el, id) => { if (!ids.has(id)) { el.remove(); incEls.delete(id); } });
     open.forEach((i) => { if (!incEls.has(i.id)) incEls.set(i.id, incShape(i)); incEls.get(i.id).classList.toggle('sel', !!sel && sel.type === 'inc' && sel.id === i.id); });
     $$('.m-zone', map).forEach((g) => {
-      const lv = Sim.sectorInfo(g.dataset.s).level;
-      g.classList.toggle('lv1', lv === 1); g.classList.toggle('lv2', lv === 2); g.classList.toggle('focus', g.dataset.s === focusSector);
+      const id = g.dataset.s, lv = Sim.sectorInfo(id).level, v = Sim.safety(id), pl = plates.get(id), h = heats.get(id);
+      g.classList.toggle('lv1', lv === 1); g.classList.toggle('lv2', lv === 2); g.classList.toggle('focus', id === focusSector);
+      const cls = v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'bad';
+      pl.p.setAttribute('class', 'm-plate ' + cls + (id === focusSector ? ' focus' : ''));
+      pl.fill.setAttribute('width', (38 * v / 100).toFixed(1)); pl.num.textContent = v;
+      h.setAttribute('opacity', Math.max(0, Math.min(1, (90 - v) / 55)).toFixed(2)); h.setAttribute('fill', v < 50 ? 'url(#heatHot)' : 'url(#heat)');
     });
-    $$('.m-iss', map).forEach((t) => { const v = Sim.safety(t.dataset.s); t.textContent = 'ISS ' + v; t.setAttribute('class', 'm-iss ' + (v >= 85 ? 'ok' : v >= 65 ? 'mid' : 'bad')); });
     $('#map-clock').textContent = now36().toLocaleTimeString(locFmt());
     updateCard();
   }
@@ -254,9 +333,9 @@
     else select();
   });
   function highlight(unitId, sectorId) {
-    focusSector = sectorId || null;
-    if (unitId) select('unit', unitId); else drawMap();
-    clearTimeout(highlight.t); highlight.t = setTimeout(() => { focusSector = null; drawMap(); }, 10000);
+    focusSector = sectorId || null; hlUnit = unitId || null;
+    drawMap();
+    clearTimeout(highlight.t); highlight.t = setTimeout(() => { focusSector = null; hlUnit = null; drawMap(); }, 12000);
   }
   $$('.legend button').forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); map.classList.toggle('hide-' + b.dataset.f, !on); }));
 
@@ -354,7 +433,7 @@
   function labelCams() {
     $$('#cams .cam').forEach((fig, i) => {
       const inf = camInfo(camSlots[i]); const name = P(Sim.sector(inf.sector).name);
-      $('.lbl', fig).textContent = `${inf.unit} · ${name}`;
+      $('.lbl', fig).textContent = `${inf.unit} · ${Sim.sector(inf.sector).short}`;
       $('canvas', fig).setAttribute('aria-label', `${T('cam.alt')} ${name}, ${T('cam.alt.unit')} ${inf.unit}`);
     });
   }
@@ -402,12 +481,28 @@
   let useLLM = store.get('vigie.engine') === 'claude', speakOn = store.get('vigie.speak') === '1', history = [], lastChips = null, busy = false, started = false, voiceMode = false;
   const trackers = [];
 
+  // Console plein écran : la carte du site vient se placer à côté de la conversation.
+  const consoleChat = $('.console-chat'), consoleSlot = $('#console-map'), mapWrap = $('.map-wrap');
+  let mapHome = null;
+  function dockMap(on) {
+    if (on && !mapHome) { mapHome = document.createElement('div'); mapHome.className = 'map-home'; mapHome.style.height = mapWrap.offsetHeight + 'px'; mapWrap.parentNode.insertBefore(mapHome, mapWrap); consoleSlot.appendChild(mapWrap); }
+    else if (!on && mapHome) { mapHome.parentNode.insertBefore(mapWrap, mapHome); mapHome.parentNode.removeChild(mapHome); mapHome = null; }
+    requestAnimationFrame(fitMap);
+  }
   function openChat() {
+    if (!chat.hidden) return;
     chat.hidden = false; launcher.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('console-open');
+    dockMap(true);
     if (!started) { started = true; const w = Agent.welcome(lang); addBot(w.text, w); }
     setTimeout(() => { if (!voiceMode && window.matchMedia('(pointer:fine)').matches) input.focus(); }, 50);
   }
-  function closeChat() { stopVoice(); chat.hidden = true; launcher.setAttribute('aria-expanded', 'false'); launcher.focus(); }
+  function closeChat() {
+    if (chat.hidden) return;
+    stopVoice(); chat.hidden = true; launcher.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('console-open');
+    dockMap(false); launcher.focus();
+  }
   $$('[data-open-chat]').forEach((b) => b.addEventListener('click', openChat));
   $$('[data-open-voice]').forEach((b) => b.addEventListener('click', () => { openChat(); startVoiceMode(true); }));
   $$('[data-ask="report"]').forEach((b) => b.addEventListener('click', () => { openChat(); send(P({ fr: 'Je veux signaler un incident', en: 'I want to report an incident', es: 'Quiero avisar de un incidente', ar: 'أريد الإبلاغ عن حادث', tr: 'Bir olay bildirmek istiyorum' })); }));
@@ -458,7 +553,7 @@
       const box = document.createElement('div'); box.className = 'track';
       box.innerHTML = `<div class="row"><span class="lbl"></span><b>${esc(u.id)}</b></div><div class="bar"><i></i></div><div class="row"><span class="st"></span><b class="eta"></b></div><button type="button">&gt; ${esc(T('chat.map'))}</button>`;
       bubble.appendChild(box);
-      $('button', box).addEventListener('click', () => { highlight(u.id, a.sector); if (window.innerWidth < 600) closeChat(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      $('button', box).addEventListener('click', () => highlight(u.id, a.sector));
       if (!a.quiet) watched.set(a.inc || u.id, true);
       const tr = { box, unit: u, inc: a.inc, start: Math.max(1, a.inc ? (Sim.incidents.find((i) => i.id === a.inc) || {}).eta || Sim.unitEta(u) : Sim.unitEta(u)) };
       trackers.push(tr); updateTracker(tr);
@@ -478,7 +573,7 @@
     } else if (a.type === 'goto') {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
       b.textContent = (a.target === 'droits' ? T('nav.rights') : T('nav.news')) + ' →';
-      b.addEventListener('click', () => { if (window.innerWidth < 600) closeChat(); $('#' + a.target).scrollIntoView({ behavior: 'smooth' }); });
+      b.addEventListener('click', () => { closeChat(); $('#' + a.target).scrollIntoView({ behavior: 'smooth' }); });
       bubble.appendChild(b);
     }
   }
@@ -584,7 +679,7 @@
     voice.dataset.state = st;
     $('#voice-state').textContent = T({ idle: 'voice.idle', listening: 'voice.listen', thinking: 'voice.think', speaking: 'voice.speak' }[st]);
   }
-  function placeVoice() { const c = $('#composer'); voice.style.top = $('.chat-head').offsetHeight + 'px'; voice.style.bottom = (chat.clientHeight - c.offsetTop) + 'px'; }
+  function placeVoice() { const c = $('#composer'); voice.style.top = $('.chat-head').offsetHeight + 'px'; voice.style.bottom = (consoleChat.clientHeight - c.offsetTop) + 'px'; }
   function startVoiceMode(fromClick) {
     voiceMode = true; voice.hidden = false; placeVoice();
     $('#chat-voice').setAttribute('aria-pressed', 'true');
@@ -628,7 +723,7 @@
 
   /* ------------------------------------------------------------ boucle */
   const narrow = window.matchMedia('(max-width: 700px)');
-  const frameMap = () => map.setAttribute('viewBox', narrow.matches ? '110 40 800 677' : '0 0 1000 700');
+  const frameMap = () => map.setAttribute('viewBox', narrow.matches ? '110 0 800 690' : '0 0 1000 700');
   frameMap(); narrow.addEventListener('change', frameMap);
   buildMap();
   buildCams();

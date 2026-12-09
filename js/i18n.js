@@ -5,6 +5,7 @@ window.I18N = {
   locale: { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-MA', tr: 'tr-TR' },
   ui: {
     fr: {
+      'console.map': 'Carte tactique en direct', 'console.exposed': 'Secteur le plus exposé',
       'chat.tools': 'Outils de conversation', 'chat.engine.toggle': 'Moteur Claude', 'vig.label': 'Vigilance', 'vig.1': 'calme', 'vig.2': 'attention', 'vig.3': 'tension', 'vig.4': 'critique', 'map.iss': 'Indice de sûreté', 'map.prio': 'Priorité', 'st.held': 'En attente',
       'hero.k': '// Régie de tranquillité publique · interface citoyenne', 'hero.t1': 'VIGIE', 'hero.t2': 'veille sur', 'hero.t3': 'Grenoble',
       'live.k': '// Supervision en direct', 'fleet.k': '// Flotte et capteurs', 'news.k': '// Dépêches de la Régie', 'rights.k': '// Cadre légal et transparence',
@@ -45,6 +46,7 @@ window.I18N = {
       'chips': ['Quelle est la situation en ce moment ?', 'Comment choisis-tu tes priorités ?', 'Envoie un drone à la Villeneuve', "J'ai besoin d'une navette à la gare", 'Peux-tu identifier quelqu’un ?', 'Je veux signaler un vol']
     },
     en: {
+      'console.map': 'Live tactical map', 'console.exposed': 'Most exposed district',
       'chat.tools': 'Conversation tools', 'chat.engine.toggle': 'Claude engine', 'vig.label': 'Vigilance', 'vig.1': 'calm', 'vig.2': 'watch', 'vig.3': 'tension', 'vig.4': 'critical', 'map.iss': 'Safety index', 'map.prio': 'Priority', 'st.held': 'Waiting',
       'hero.k': '// Public Safety Authority · citizen interface', 'hero.t1': 'VIGIE', 'hero.t2': 'watches over', 'hero.t3': 'Grenoble',
       'live.k': '// Live supervision', 'fleet.k': '// Fleet and sensors', 'news.k': '// Dispatches from the Authority', 'rights.k': '// Legal framework and transparency',
@@ -85,6 +87,7 @@ window.I18N = {
       'chips': ['What is the situation right now?', 'How do you set your priorities?', 'Send a drone to Villeneuve', 'I need a shuttle at the station', 'Can you identify someone?', 'I want to report a theft']
     },
     es: {
+      'console.map': 'Mapa táctico en directo', 'console.exposed': 'Sector más expuesto',
       'chat.tools': 'Herramientas de conversación', 'chat.engine.toggle': 'Motor Claude', 'vig.label': 'Vigilancia', 'vig.1': 'calma', 'vig.2': 'atención', 'vig.3': 'tensión', 'vig.4': 'crítica', 'map.iss': 'Índice de seguridad', 'map.prio': 'Prioridad', 'st.held': 'En espera',
       'hero.k': '// Agencia de tranquilidad pública · interfaz ciudadana', 'hero.t1': 'VIGIE', 'hero.t2': 'vela por', 'hero.t3': 'Grenoble',
       'live.k': '// Supervisión en directo', 'fleet.k': '// Flota y sensores', 'news.k': '// Partes de la Agencia', 'rights.k': '// Marco legal y transparencia',
@@ -125,6 +128,7 @@ window.I18N = {
       'chips': ['¿Cuál es la situación ahora mismo?', '¿Cómo decides tus prioridades?', 'Envía un dron a Villeneuve', 'Necesito una lanzadera en la estación', '¿Puedes identificar a alguien?', 'Quiero denunciar un robo']
     },
     ar: {
+      'console.map': 'الخريطة التكتيكية المباشرة', 'console.exposed': 'القطاع الأكثر عرضة',
       'chat.tools': 'أدوات المحادثة',
       'chat.engine.toggle': 'محرك Claude',
       'vig.label': 'مستوى اليقظة',
@@ -254,6 +258,7 @@ window.I18N = {
       'chips': ['ما الوضع الآن؟', 'كيف تحدّدين أولوياتك؟', 'أرسلي مسيّرة إلى فيلنوف', 'أحتاج إلى حافلة عند المحطة', 'هل يمكنكِ التعرّف على شخص ما؟', 'أريد الإبلاغ عن سرقة']
     },
     tr: {
+      'console.map': 'Canlı taktik harita', 'console.exposed': 'En riskli bölge',
       'chat.tools': 'Sohbet araçları',
       'chat.engine.toggle': 'Claude motoru',
       'vig.label': 'Teyakkuz',

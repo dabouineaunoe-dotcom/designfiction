@@ -8,7 +8,8 @@
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0b0818"/>
       <stop offset=".32" stop-color="#2b2552"/>
-      <stop offset=".8" stop-color="#fd00a6"/>
+      <stop offset=".8" stop-color="#6a1470"/>
+      <stop offset="1" stop-color="#2b2552"/>
     </linearGradient>
     <radialGradient id="halo">
       <stop offset="0" stop-color="#e0f3f4" stop-opacity=".2"/>
