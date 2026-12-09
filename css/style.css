@@ -485,16 +485,32 @@ html.tk-booting main,html.tk-booting .chat{animation:tk-shake .4s steps(2) infin
 .tk-reticle.on{opacity:1}
 .tk-reticle svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;animation:spin 9s linear infinite}
 .tk-tag{position:absolute;left:46px;top:36px;white-space:nowrap;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(26,0,0,.88);border:1px solid currentColor;padding:2px 8px}
-.tk-boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:rgba(10,0,0,.93);transition:opacity .9s}
-.tk-boot.gone{opacity:0}
-.tk-eye{width:min(170px,34vw);height:auto;filter:drop-shadow(0 0 18px #ff3b30);animation:tk-pulse 1.2s ease-in-out infinite}
-@keyframes tk-pulse{50%{filter:drop-shadow(0 0 40px #ff3b30)}}
-.tk-eye-r{animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
-.tk-pupil{animation:tk-pup .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-@keyframes tk-pup{to{transform:scale(1.5)}}
-.tk-lines{display:grid;gap:4px;align-content:start;min-height:9.6em;max-width:92vw;font-size:clamp(11px,1.5vw,15px);letter-spacing:.05em;white-space:pre-wrap}
-.tk-lines p{margin:0;animation:msg-in .2s ease-out}
-.tk-final{margin:0;min-height:1.2em;font:900 clamp(22px,4.6vw,56px)/1.1 var(--f-t);color:#fff;text-shadow:0 0 14px #ff3b30,0 0 44px #ff3b30;text-transform:uppercase;text-align:center}
-:root:lang(ar) .tk-final{font-family:"Noto Kufi Arabic",Orbitron,sans-serif;line-height:1.4}
-.tk-boot.done .tk-final{animation:flicker 1.6s infinite}
+.tk-stage{position:absolute;inset:38px 0 0 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,4vw,60px);align-items:center;justify-items:center;padding:clamp(16px,4vw,56px);background:rgba(10,0,0,.94);pointer-events:auto}
+.tk-head{display:grid;place-items:center;min-height:0;height:100%;width:100%}
+.tk-head canvas{image-rendering:pixelated;image-rendering:crisp-edges;height:min(70vh,100%);width:auto;max-width:100%;aspect-ratio:22/28;filter:drop-shadow(0 0 26px rgba(255,59,48,.75));animation:tk-pulse 2.4s ease-in-out infinite}
+@keyframes tk-pulse{50%{filter:drop-shadow(0 0 48px rgba(255,59,48,.95))}}
+.tk-term{display:flex;flex-direction:column;gap:12px;min-height:0;height:min(70vh,100%);width:100%;max-width:640px}
+.tk-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:clamp(12px,1.2vw,14.5px);line-height:1.55;letter-spacing:.04em;scrollbar-width:thin;scrollbar-color:#ff3b30 transparent;padding-inline-end:8px}
+.tk-log p{margin:0;animation:msg-in .2s ease-out;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-bootlog{flex:none;display:grid;gap:3px;font-size:clamp(11px,1.1vw,13.5px);line-height:1.5;letter-spacing:.04em;white-space:pre-wrap;border-bottom:1px dashed rgba(255,59,48,.5);padding-bottom:10px}
+.tk-bootlog p{margin:0;animation:msg-in .2s ease-out;overflow-wrap:anywhere}
+.tk-bootlog .fin{font:900 clamp(20px,3.1vw,40px)/1.15 var(--f-t);color:#fff;text-shadow:0 0 14px #ff3b30,0 0 44px #ff3b30;text-transform:uppercase;margin:8px 0 0;animation:flicker 1.6s infinite}
+:root:lang(ar) .tk-bootlog .fin{font-family:"Noto Kufi Arabic",Orbitron,sans-serif;line-height:1.4}
+.tk-log .v{color:#ffd6d2;font:500 clamp(15.5px,1.5vw,19px)/1.45 var(--f-b);letter-spacing:0;border-inline-start:2px solid #ff3b30;padding-inline-start:12px;text-shadow:0 0 10px rgba(255,59,48,.6)}
+.tk-log .v:empty{display:none}
+.tk-log .u{color:#ff8a80;margin-top:6px}
+.tk-form{display:flex;gap:8px;align-items:stretch}
+.tk-input{flex:1;min-width:0;min-height:46px;background:#140000;border:1px solid #ff3b30;color:#fff;font:400 16px var(--f-m);padding:10px 14px;border-radius:0}
+.tk-input:focus{outline:none;box-shadow:0 0 14px rgba(255,59,48,.8)}
+.tk-input::placeholder{color:#b0554d}
+.tk-btn{min-height:46px;min-width:46px;border:1px solid #ff3b30;background:rgba(255,59,48,.12);color:#fff;cursor:pointer;font:400 12.5px var(--f-m);letter-spacing:.1em;text-transform:uppercase;padding:0 16px;display:grid;place-items:center}
+.tk-btn:hover{background:#ff3b30;color:#140000}
+.tk-btn svg{width:20px;height:20px}
+.tk-mic{padding:0}
+.tk-mic.on{background:#ff3b30;color:#140000;animation:blink .8s steps(1) infinite}
+.tk-hide{align-self:flex-start;background:none;border:0;color:#ff8a80;font:400 12px var(--f-m);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;min-height:32px;padding:0;text-decoration:underline;text-underline-offset:4px}
+.tk-hide:hover{color:#fff}
+.tk-mini{position:absolute;inset-inline-end:16px;bottom:88px;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;background:#140000;border:1px solid #ff3b30;color:#fff;font:400 12px var(--f-m);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 0 24px rgba(255,59,48,.6)}
+.tk-mini canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:44px;height:56px}
+@media(max-width:800px){.tk-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:10px;padding:12px}.tk-head{height:auto}.tk-head canvas{height:27dvh;min-height:120px}.tk-term{height:auto;max-width:none;gap:8px}.tk-send{display:none}.tk-bootlog{font-size:10.5px;letter-spacing:0;gap:1px;padding-bottom:6px}.tk-bootlog .fin{font-size:19px;margin-top:4px}}
 @media(max-width:700px){.tk-fic{display:none}.tk-banner{font-size:11px;letter-spacing:.06em;gap:8px}.tk-exit{margin-inline-start:auto}.tk-scan{display:none}}

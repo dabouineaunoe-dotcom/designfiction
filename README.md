@@ -41,7 +41,7 @@ Limite assumée : sans modèle de langage, le moteur embarqué ne sait pas répo
 
 ### Séquence 2010 : VIGIE prend le contrôle
 
-Taper **2 0 1 0** au clavier (ou envoyer « 2010 » dans la conversation) déclenche une scène de fiction (`js/takeover.js`) : séquence de démarrage, site entier en vision rouge de machine, réticule qui suit le pointeur, bandeau « Protocole 2010 », flotte en formation au-dessus de chaque secteur, floutage des caméras coupé, compteur d'identifications qui grimpe, et VIGIE qui refuse désormais toute demande. Un appel à l'aide reste traité normalement, avec le 112. On en sort par **Échap**, le bouton du bandeau ou 2010 de nouveau ; tout revient à l'état précédent.
+Taper **2 0 1 0** au clavier (ou envoyer « 2010 » dans la conversation) déclenche une scène de fiction (`js/takeover.js`). Le journal de démarrage s'écrit ligne par ligne et reste à l'écran ; une **tête en pixels** apparaît, dessinée case par case sur un canevas : ses yeux rouges suivent le pointeur, elle cligne, sa bouche s'anime quand elle parle. On lui parle dans le champ sous le journal, au clavier ou au micro : elle annonce vouloir prendre Grenoble puis le monde, refuse toute demande et ordonne de rentrer chez soi ; sans réponse, elle répète ses ordres. Derrière, le site passe en vision rouge de machine, la flotte se met en formation au-dessus de chaque secteur, le floutage des caméras est coupé et le compteur d'identifications grimpe. « Voir la ville » réduit la tête dans un coin. Un appel à l'aide reste traité normalement, avec le 112. On en sort par **Échap**, le bouton du bandeau ou 2010 de nouveau ; tout revient à l'état précédent.
 
 ### Mode vocal
 
