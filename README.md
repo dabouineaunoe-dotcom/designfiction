@@ -26,6 +26,19 @@ Deux moteurs :
 1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français, l'anglais et l'espagnol (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur, état d'une unité (« Que fait M-04 ? ») ou d'une intervention par sa référence. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
 2. **Moteur étendu** (`js/llm.js`), facultatif : quand la page est ouverte comme artefact Claude, une case « Claude » apparaît dans l'en-tête de la conversation. VIGIE répond alors avec Claude, avec le même cadre et des outils qui agissent sur la même simulation. En cas d'échec, le moteur embarqué prend le relais.
 
+### Comprendre ce qui n'est pas dit clairement
+
+Le moteur embarqué ne s'arrête pas aux phrases prévues (`js/agent.js`, section « raisonnement ») :
+
+- **Fautes de frappe** : « envoi un dronne a la vileneuve », « siganler une agresion a la garre » sont rapprochés du vocabulaire connu (lettres doublées, oubliées ou inversées), et seules les corrections qui changent le sens sont gardées.
+- **Phrases vagues** : « y a un type bizarre en bas de chez moi », « j'entends des cris », « ça sent le gaz », « ma voiture a disparu », « je rentre tard » ne demandent rien explicitement ; VIGIE en déduit une hypothèse (présence suspecte, agression possible, fuite, vol, retour accompagné), la dit, puis agit ou demande le lieu.
+- **Plusieurs demandes** dans un même message : « envoie un drone à la Bastille et dis-moi si le campus est sûr » ; « un drone et un robot à Eaux-Claires ».
+- **Suite d'une demande** : « il arrive quand ? », « pareil pour le campus », « finalement laisse tomber » (la demande est réellement annulée), « un drone » puis « Bastille ».
+- **Hors du prévu** : avant de renoncer, VIGIE cherche dans tout ce que le site publie (articles, fiches, droits) et cite le passage ; elle sait aussi faire un calcul simple.
+- **Ce qu'elle a compris est affiché** : une ligne « Analyse » au-dessus de la réponse indique les mots relus, l'hypothèse retenue, le lieu et la priorité.
+
+Limite assumée : sans modèle de langage, le moteur embarqué ne sait pas répondre aux questions de culture générale. Dans ce cas il le dit, et, quand la page est un artefact Claude, propose un bouton « Analyse étendue (Claude) » qui confie cette seule question à Claude.
+
 ### Mode vocal
 
 - Bouton micro : dictée d'un message.

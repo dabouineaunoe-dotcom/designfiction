@@ -535,6 +535,7 @@
   }
   function addBot(text, r = {}, existing) {
     const o = existing || bubble('bot' + (r.urgent ? ' urgent' : ''), r.urgent ? T('chat.alert') : 'VIGIE');
+    if (r.analysis) { const an = document.createElement('div'); an.className = 'an'; an.textContent = r.analysis; o.d.insertBefore(an, o.x); }
     const finish = () => { (r.actions || []).forEach((a) => runAction(a, o.d)); renderChips(r.chips && r.chips.length ? r.chips : []); scroll(); };
     if (existing) { o.x.textContent = text; finish(); } else typeOut(o, text, finish);
     scroll();
@@ -570,6 +571,23 @@
       bubble.appendChild(fig);
       makeCam($('canvas', fig), () => camInfo(slot), a.sector.length * 31);
       highlight(slot.unit, a.sector);
+    } else if (a.type === 'escalate') {
+      // question hors du champ du moteur embarqué : l'habitant peut la confier à Claude, une fois
+      if (!LLM.available || useLLM) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn esc'; b.textContent = T('chat.escalate');
+      b.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true; b.disabled = true; b.textContent = T('chat.thinking');
+        let o = null;
+        try {
+          const r = await LLM.reply(history.concat({ role: 'user', content: a.q }), lang, voiceMode, (partial) => { if (!o) o = bubble('bot typing', 'VIGIE'); o.x.textContent = partial; scroll(); });
+          if (!r.text) throw new Error('vide');
+          if (o) o.d.classList.remove('typing');
+          busy = false; b.hidden = true;
+          addBot(r.text, r, o); history.push({ role: 'assistant', content: r.text });
+        } catch (e) { busy = false; if (o) o.d.parentNode.removeChild(o.d); b.disabled = false; b.textContent = T('chat.escalate'); }
+      });
+      bubble.appendChild(b);
     } else if (a.type === 'goto') {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
       b.textContent = (a.target === 'droits' ? T('nav.rights') : T('nav.news')) + ' →';
@@ -617,6 +635,7 @@
   }
   Sim.on('log', (e) => {
     if ((e.kind === 'onscene' || e.kind === 'resolved') && watched.has(e.inc)) { if (e.kind === 'resolved') watched.delete(e.inc); announce(Agent.event(e.kind, e)); }
+    else if (e.kind === 'cancelled') watched.delete(e.inc);
     else if (e.kind === 'boarded' && watched.has(e.unit)) { watched.delete(e.unit); announce(Agent.event('boarded', e)); }
   });
 

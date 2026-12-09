@@ -75,7 +75,7 @@
     let v = 100 - (isNight() ? 4 : 0);
     incidents.forEach((i) => {
       if (i.sector !== id) return;
-      if (i.type === 'check') return; // une simple demande de passage ne dégrade pas l'indice
+      if (i.type === 'check' || i.cancelled) return; // ni une simple demande de passage ni une demande annulée ne dégradent l'indice
       if (i.status !== 'resolved') v -= i.sev === 3 ? 30 : i.sev === 2 ? 18 : 10;
       else if (i.closedAt && now - i.closedAt.getTime() < 40 * 60000) v -= i.sev * 5;
     });
@@ -96,10 +96,10 @@
     inc.prio = priority(inc);
     if (freeUnits('drone').length + freeUnits('robot').length <= RESERVE[inc.prio]) { inc.held = true; return null; }
     inc.held = false;
-    const pref = TYPES[inc.type].unit;
+    const pref = inc.pref || TYPES[inc.type].unit;
     let u = nearest(pref, inc);
     // un robot trop loin est remplacé par un drone (plus vite encore si c'est grave)
-    if (u && u.kind === 'robot' && etaOf(u, inc) > (inc.sev === 3 ? 150 : 420)) { const d = nearest('drone', inc); if (d && etaOf(d, inc) < etaOf(u, inc)) u = d; }
+    if (!inc.pref && u && u.kind === 'robot' && etaOf(u, inc) > (inc.sev === 3 ? 150 : 420)) { const d = nearest('drone', inc); if (d && etaOf(d, inc) < etaOf(u, inc)) u = d; }
     if (!u) u = nearest('drone', inc) || nearest('robot', inc);
     if (!u) return null;
     u.status = 'mission'; u.mission = inc.id; u.tx = inc.x; u.ty = inc.y; u.sector = inc.sector;
@@ -108,13 +108,13 @@
     return u;
   }
 
-  function report(type, sectorId, source) {
+  function report(type, sectorId, source, pref) {
     const s = sector(sectorId) || pick(SECTORS);
     if (!TYPES[type]) type = 'check';
     const inc = {
       id: 'GRE-36-' + String(++seq).padStart(4, '0'), type, sev: TYPES[type].sev, sector: s.id,
       x: s.x + rnd(-34, 34), y: s.y + rnd(-30, 30), t: new Date(), status: 'new', unitId: null, eta: null,
-      source: source || 'sensor', human: TYPES[type].sev === 3, prio: 4, held: false
+      source: source || 'sensor', human: TYPES[type].sev === 3, prio: 4, held: false, pref: pref || null
     };
     incidents.unshift(inc);
     if (incidents.length > 40) incidents.pop();
@@ -131,10 +131,22 @@
     const s = sector(sectorId);
     if (!s || (kind !== 'drone' && kind !== 'robot')) return null;
     const probe = { x: s.x, y: s.y };
-    if (!nearest(kind, probe)) { const inc = report('check', sectorId, 'citizen'); return { queued: true, incident: inc, prio: inc.prio }; }
-    const inc = report('check', sectorId, 'citizen');
+    if (!nearest(kind, probe)) { const inc = report('check', sectorId, 'citizen', kind); return { queued: true, incident: inc, prio: inc.prio }; }
+    const inc = report('check', sectorId, 'citizen', kind);
     const u = units.find((x) => x.id === inc.unitId);
     return u ? { unit: u, eta: inc.eta, incident: inc, prio: inc.prio } : { queued: true, incident: inc, prio: inc.prio };
+  }
+
+  // L'habitant retire sa demande : l'unité reprend sa patrouille.
+  function cancel(id) {
+    const inc = incidents.find((i) => i.id === id && i.status !== 'resolved');
+    if (!inc) return null;
+    inc.status = 'resolved'; inc.cancelled = true; inc.closedAt = new Date();
+    const u = units.find((x) => x.mission === id);
+    if (u) { u.status = 'patrol'; u.mission = null; u.wait = 1; u.tx = u.x; u.ty = u.y; }
+    pushLog({ kind: 'cancelled', inc: id, type: inc.type, sector: inc.sector });
+    emit('change');
+    return inc;
   }
 
   function requestShuttle(sectorId) {
@@ -250,7 +262,7 @@
 
   window.Sim = {
     SECTORS, BASE, TYPES, units, incidents, log, stats,
-    sector, nearestSector, report, safety, priority, vigilance, unitEta(u) { return Math.round(Math.hypot(u.tx - u.x, u.ty - u.y) / SPEED[u.kind]); }, dispatch, requestShuttle, summary, sectorInfo,
+    sector, nearestSector, report, cancel, safety, priority, vigilance, unitEta(u) { return Math.round(Math.hypot(u.tx - u.x, u.ty - u.y) / SPEED[u.kind]); }, dispatch, requestShuttle, summary, sectorInfo,
     on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
     start() { last = Date.now(); setInterval(tick, 500); }
   };

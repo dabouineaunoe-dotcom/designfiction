@@ -381,6 +381,10 @@ html.console-open{overflow:hidden}
 .msg .who{font:400 11px var(--f-m);letter-spacing:.2em;text-transform:uppercase;margin-bottom:5px;display:flex;gap:10px;justify-content:space-between}
 .msg .who time{opacity:.6;letter-spacing:.06em}
 .msg .txt{white-space:pre-line}
+.msg .an{font:400 11px/1.5 var(--f-m);letter-spacing:.06em;color:var(--yel);border-bottom:1px dashed rgba(250,223,39,.35);padding-bottom:6px;margin-bottom:8px}
+.msg .btn.esc{border-color:rgba(250,223,39,.6);color:var(--yel);background:rgba(250,223,39,.06)}
+.msg .btn.esc:hover{background:rgba(250,223,39,.16);box-shadow:var(--g-yl);color:#fff}
+.msg .btn.esc:disabled{opacity:.6;cursor:wait}
 .msg.bot{background:rgba(26,23,44,.75);border-inline-start:2px solid var(--cy);align-self:flex-start;box-shadow:-6px 0 14px -8px rgba(0,224,234,.8)}
 .msg.bot .who{color:var(--cy)}
 .msg.user{background:rgba(253,0,166,.1);border-inline-end:2px solid var(--pink);align-self:flex-end;box-shadow:6px 0 14px -8px rgba(253,0,166,.8)}

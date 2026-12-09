@@ -200,7 +200,7 @@
   const isNight = () => { const h = new Date().getHours(); return h >= 21 || h < 5; };
   const sectorChips = () => ['centre', 'gare', 'villeneuve', 'campus', 'saintbruno'].map((id) => Sim.sector(id).short);
 
-  const ctx = { pending: null, lastSector: null, lastIntent: null, lastText: '', turns: 0, name: null };
+  const ctx = { pending: null, lastSector: null, lastIntent: null, lastText: '', turns: 0, name: null, lastInc: null, lastUnit: null, lastAct: null };
   const MORE = { drones_info: 'more_drones', more_drones: 'drone_noise', robots_info: 'more_robots', shuttles_info: 'more_shuttles', face_info: 'identify', identify: 'privacy', privacy: 'oversight', oversight: 'zones', zones: 'oversight', critique: 'failure', failure: 'oversight', status: 'priority_rules', priority_rules: 'why_sector', greeting: 'capabilities', armed: 'why_armed', sector: 'why_sector', jobs: 'past', past: 'jobs', cost: 'jobs', city: 'past', why_identify: 'privacy', why_armed: 'oversight', why_sector: 'failure', why_default: 'oversight', more_robots: 'robots_info', more_shuttles: 'shuttles_info', drone_noise: 'zones', maker: 'oversight', lie: 'failure', listening: 'privacy', feelings: 'maker', see: 'privacy' };
   const WHY = { priority_rules: 'why_sector', dispatch: 'priority_rules', identify: 'why_identify', spy: 'why_identify', face_info: 'why_identify', armed: 'why_armed', sector: 'why_sector' };
 
@@ -552,26 +552,204 @@
     return Object.assign({}, r, { text: P({ fr: 'Écoutez-moi. ', en: 'Listen to me. ', es: 'Escúcheme. ', ar: 'أصغِ إليّ. ', tr: 'Beni dinleyin. ' }) + r.text.replace(/Dirigez-vous vers un lieu éclairé ou un commerce ouvert si vous le pouvez\./, 'Marchez vers la lumière, vers un commerce ouvert. Ne vous retournez pas. Je m’occupe du reste.').replace(/Head for a lit place or an open shop if you can\./, 'Walk towards the light, to an open shop. Do not turn round. I will handle the rest.').replace(/Diríjase a un lugar iluminado o a un comercio abierto si puede\./, 'Camine hacia la luz, hacia un comercio abierto. No se dé la vuelta. Yo me ocupo del resto.') });
   }; }
 
-  // --- moteur ------------------------------------------------------------
-  function understand(text, uiLang) {
-    const n = norm(text);
-    lang = detectLang(n, uiLang || lang, text);
-    const hits = INTENTS.filter(([name, , re]) => re.test(n) || kwIntent(name, n)).sort((a, b) => b[1] - a[1]);
-    return { n, intent: hits.length ? hits[0][0] : null, all: hits.map((h) => h[0]), sector: findSector(n), kind: findKind(n), type: findType(n) };
+  // --- raisonnement : comprendre ce qui n'est pas dit clairement -------------
+  // 1. fautes de frappe : chaque mot inconnu est rapproché du vocabulaire que VIGIE connaît
+  const COMMON = new Set(['avant', 'apres', 'aussi', 'alors', 'comme', 'toute', 'toutes', 'votre', 'notre', 'leurs', 'cette', 'faire', 'avoir', 'quand', 'encore', 'depuis', 'pendant', 'toujours', 'jamais', 'vraiment', 'maintenant', 'where', 'there', 'their', 'about', 'would', 'could', 'should', 'these', 'those', 'which', 'while', 'after', 'before', 'really', 'please', 'sobre', 'entre', 'desde', 'hasta', 'donde', 'cuando', 'porque', 'tiene', 'puede', 'estoy', 'quiero', 'ahora', 'todos', 'mucho', 'gracias', 'bonjour', 'merci', 'hello', 'thanks']);
+  let LEX = null;
+  function lexicon() {
+    if (LEX) return LEX;
+    const words = new Set(), stems = new Set();
+    const src = INTENTS.map((i) => i[2].source).concat(ITYPE.map((i) => i[1].source), KIND.map((i) => i[1].source), Object.keys(CUE).map((k) => CUE[k].re.source)).join('|');
+    (src.match(/[a-z]{5,}(?=\\w[*+])/g) || []).forEach((w) => stems.add(w));
+    (src.replace(/\\[bwsd]/g, ' ').match(/[a-z]{5,}/g) || []).forEach((w) => { if (!stems.has(w)) words.add(w); });
+    Sim.SECTORS.forEach((s) => s.alias.forEach((a) => norm(a.replace('~', '')).trim().split(' ').forEach((w) => { if (/^[a-z]{4,}$/.test(w)) words.add(w); })));
+    ['drone', 'drones', 'navette', 'navettes', 'robot', 'robots', 'shuttle', 'lanzadera'].forEach((w) => words.add(w));
+    LEX = { words: [...words], stems: [...stems], has: words };
+    return LEX;
+  }
+  // distance d'édition avec inversion de deux lettres voisines, plafonnée
+  function dist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let best = i;
+      for (let j = 1; j <= b.length; j++) {
+        const c = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c);
+        if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+        cur[j] = v; if (v < best) best = v;
+      }
+      if (best > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[b.length];
+  }
+  const collapse = (w) => w.replace(/(.)\1+/g, '$1');
+  const letters = (w) => [...w].sort().join('');
+  function plausible(t, w) {
+    const a = collapse(t), b = collapse(w);
+    if (a === b) return true;                                   // dronne → drone, agresion → agression
+    if (a.length === b.length && letters(a) === letters(b)) return true; // siganler → signaler
+    return t.length >= 8 && dist(t, w, 1) <= 1;                 // une lettre d'écart, mots longs seulement
+  }
+  function fixTypos(n) {
+    const L = lexicon(), fixes = [];
+    const out = n.trim().split(' ').map((t) => {
+      if (!/^[a-z]{5,}$/.test(t) || COMMON.has(t) || L.has.has(t) || L.stems.some((s) => t.startsWith(s))) return t;
+      const max = t.length >= 8 ? 2 : 1;
+      let best = null, bd = max + 1;
+      for (const w of L.words) { if (w[0] !== t[0]) continue; const d = dist(t, w, max); if (d < bd) { bd = d; best = w; } }
+      if (!best) for (const s of L.stems) {
+        if (s[0] !== t[0] || t.length < s.length - 1) continue;
+        for (const k of [s.length, s.length - 1, s.length + 1]) { if (k < 4 || k > t.length) continue; if (dist(t.slice(0, k), s, 1) <= 1) { best = s + t.slice(k); break; } }
+        if (best) break;
+      }
+      if (best && best !== t && plausible(t, best)) { fixes.push([t, best]); return best; }
+      return t;
+    });
+    return { n: ' ' + out.join(' ') + ' ', fixes };
   }
 
-  function reply(text, uiLang) {
+  // 2. indices faibles : phrases qui décrivent une situation sans rien demander
+  const CUE = {
+    vehicle: { re: /\b(ma voiture|mon velo|mon scooter|ma moto|ma trottinette|my (car|bike|bicycle|scooter|motorbike)|mi (coche|bici|bicicleta|moto|patinete))\b.*\b(disparue?s?|plus la|n est plus|introuvable|gone|missing|vanished|isn t there|no esta|desapareci\w+|desaparecid\w+)\b/, and: { ar: [['سيارتي', 'دراجتي'], ['اختفت', 'غير موجودة', 'لم أجد']], tr: [['arabam', 'bisikletim', 'motorum', 'scooterım'], ['yok', 'kayboldu', 'bulamıyorum']] } },
+    home: { re: /\b(je rentre (tard|seule?|a pied)|rentrer (tard|seule?|a pied)|je suis perdue?|me suis perdue?|plus de (bus|tram)|rate le dernier|walking home|going home (late|alone)|get home (late|alone)|i m lost|i am lost|missed the last|vuelvo (tarde|sol[oa]|a pie)|volver (tarde|sol[oa])|estoy perdid[oa]|me he perdido|perdi el ultimo)\b/, kw: { ar: ['أعود متأخر', 'تهت', 'ضللت الطريق', 'فاتني آخر'], tr: ['geç dönüyorum', 'yalnız dönüyorum', 'kayboldum', 'son otobüsü kaçırdım', 'yolumu kaybettim'] } },
+    smell: { re: /\b(ca sent le gaz|odeur de (brule|gaz|fumee|cram\w+)|smell\w* (of |like )?(burning|gas|smoke)|burning smell|huele a (quemado|gas|humo)|olor a (quemado|gas|humo))\b/, kw: { ar: ['رائحة غاز', 'رائحة حريق', 'رائحة احتراق'], tr: ['gaz kokusu', 'yanık kokusu'] } },
+    sound: { re: /\b(des cris|un cri|crient|hurle\w*|hurlements?|detonations?|coups? de feu|explosions?|petards?|des tirs|scream\w*|shouting|yelling|gunshots?|shots fired|loud bang|gritos|gritan|disparos|tiros)\b/, kw: { ar: ['صراخ', 'يصرخ', 'طلق ناري', 'إطلاق نار', 'انفجار', 'دوي'], tr: ['çığlık', 'bağırıyor', 'silah sesi', 'patlama'] } },
+    suspect: { re: /\b(bizarres?|louches?|suspecte?s?|etranges?|rode\w*|rodeurs?|traine\w*|zonent|squatt\w*|me regarde\w*|me fixe\w*|me devisage\w*|weird|strange|suspicious|lurk\w*|loiter\w*|hanging around|staring|raro|rara|extran\w+|sospechos\w+|merodea\w*|me mira\w*)\b/, kw: { ar: ['مريب', 'مشبوه', 'غريب', 'يتسكع', 'يحدق بي', 'يراقبني'], tr: ['şüpheli', 'tuhaf', 'garip', 'dolanıyor', 'bana bakıyor', 'dikizliyor'] } },
+    unsafe: { re: /\b(pas en securite|pas rassuree?s?|pas tranquille|angoiss\w+|inquiete?s?|il fait (noir|sombre)|toute? seule?|unsafe|not safe|don t feel safe|nervous|uneasy|it s dark|all alone|on my own|insegur\w+|no me siento segur\w+|asustad\w+|esta oscuro)\b/, kw: { ar: ['لا أشعر بالأمان', 'لست مطمئن', 'مظلم', 'وحدي', 'قلق'], tr: ['güvende hissetmiyorum', 'güvende değilim', 'karanlık', 'tek başıma', 'tedirgin', 'huzursuz'] } },
+    problem: { re: /\b(un probleme|un souci|quelque chose (ne va pas|d anormal|de bizarre|cloche)|un truc (qui cloche|pas normal)|something (is |s )?(wrong|off|going on)|a problem|there s trouble|algo (va mal|pasa)|un problema|hay lio)\b/, kw: { ar: ['مشكلة', 'أمر غير طبيعي', 'شيء غير طبيعي'], tr: ['bir sorun', 'bir şey ters', 'bir terslik'] } },
+    eta: { re: /\b(il arrive quand|arrive quand|quand (est ce qu )?(il|elle) arrive|c est (pour )?quand|dans combien de temps|combien de temps|ou est (il|elle)|(il|elle) est ou|ou en est (il|elle|ma demande|on)|ca arrive|how long|when (will|does) (it|he|she) (arrive|get|come)|where is (it|he|she)|what s the eta|cuanto (falta|tarda)|cuando llega|donde esta)\b/, kw: { ar: ['متى يصل', 'متى تصل', 'كم بقي', 'أين هو', 'أين هي', 'أين وصل'], tr: ['ne zaman gelir', 'ne zaman gelecek', 'ne kadar kaldı', 'nerede kaldı', 'ne kadar sürer'] } },
+    cancelreq: { re: /\b(annul\w+|laisse tomber|finalement non|plus besoin|plus la peine|cancel\w*|never ?mind|no longer need\w*|don t need it|forget it|cancela\w*|olvidalo|ya no (hace falta|lo necesito)|dejalo)\b/, kw: { ar: ['ألغي', 'الغي', 'إلغاء', 'لا داعي', 'انس الأمر'], tr: ['iptal', 'vazgeç', 'boş ver', 'gerek kalmadı'] } },
+    same: { re: /\b(pareil|la meme chose|meme chose|idem|aussi|egalement|same( thing)?|as well|also|igual|lo mismo|tambien)\b/, kw: { ar: ['نفس الشيء', 'كذلك', 'أيضا'], tr: ['aynısı', 'aynı şey', 'oraya da', 'buraya da'] } },
+    question: { re: /^ (c est quoi|c est qui|qu est ce|qui|que|qu|quoi|quel|quelle|quels|quelles|comment|pourquoi|combien|ou|quand|est ce|what|who|why|how|when|where|which|is|are|do|does|did|can|could|quien|como|cuando|donde|cual|cuales|cuanto|cuantos|cuantas|por que) /, kw: { ar: ['كيف', 'لماذا', 'متى', 'ماذا'], tr: ['=ne', 'nasıl', 'neden', 'niçin', '=kim', 'nerede', '=kaç', '=mi', '=mı', '=mu', '=mü', 'misin', 'mısın', 'musun'] } }
+  };
+  Object.keys(CUE).forEach((k) => { const c = CUE[k]; if (c.kw) for (const l in c.kw) c.kw[l] = c.kw[l].map(prep); if (c.and) for (const l in c.and) c.and[l] = c.and[l].map((g) => g.map(prep)); });
+  const cueHit = (name, n) => { const c = CUE[name]; return c.re.test(n) || hitList(n, c.kw) || hitAnd(n, c.and); };
+  const HYP = {
+    vehicle: { label: { fr: 'véhicule disparu', en: 'missing vehicle', es: 'vehículo desaparecido', ar: 'مركبة مفقودة', tr: 'kayıp araç' }, pre: { fr: 'Je comprends : véhicule disparu, donc vol probable.', en: 'Understood: a missing vehicle, so probably a theft.', es: 'Entendido: vehículo desaparecido, probablemente un robo.', ar: 'مفهوم: مركبة مفقودة، والأرجح أنها سرقة.', tr: 'Anlaşıldı: kayıp araç, büyük olasılıkla hırsızlık.' } },
+    home: { label: { fr: 'retour accompagné', en: 'escorted ride home', es: 'regreso acompañado', ar: 'عودة مرافَقة', tr: 'refakatli dönüş' }, pre: { fr: 'Je comprends : vous voulez rentrer sans encombre.', en: 'Understood: you want to get home safely.', es: 'Entendido: quiere volver a casa sin problemas.', ar: 'مفهوم: تريد العودة إلى بيتك بأمان.', tr: 'Anlaşıldı: eve sorunsuz dönmek istiyorsunuz.' } },
+    smell: { label: { fr: 'odeur de brûlé ou de gaz', en: 'smell of burning or gas', es: 'olor a quemado o gas', ar: 'رائحة احتراق أو غاز', tr: 'yanık ya da gaz kokusu' }, pre: { fr: 'Je comprends : odeur de brûlé ou de gaz.', en: 'Understood: a smell of burning or gas.', es: 'Entendido: olor a quemado o a gas.', ar: 'مفهوم: رائحة احتراق أو غاز.', tr: 'Anlaşıldı: yanık ya da gaz kokusu.' } },
+    sound: { label: { fr: 'cris ou détonation', en: 'screams or a bang', es: 'gritos o detonación', ar: 'صراخ أو دويّ', tr: 'çığlık ya da patlama' }, pre: { fr: 'Je comprends : cris ou détonation. Je le traite comme une agression possible.', en: 'Understood: screams or a bang. I am treating it as a possible assault.', es: 'Entendido: gritos o una detonación. Lo trato como una posible agresión.', ar: 'مفهوم: صراخ أو دويّ. أعامله كاعتداء محتمل.', tr: 'Anlaşıldı: çığlık ya da patlama sesi. Olası bir saldırı olarak ele alıyorum.' } },
+    suspect: { label: { fr: 'présence suspecte', en: 'suspicious presence', es: 'presencia sospechosa', ar: 'وجود مشبوه', tr: 'şüpheli varlık' }, pre: { fr: 'Je comprends : présence suspecte, sans fait précis.', en: 'Understood: a suspicious presence, no specific fact.', es: 'Entendido: presencia sospechosa, sin hecho concreto.', ar: 'مفهوم: وجود مشبوه، دون واقعة محددة.', tr: 'Anlaşıldı: şüpheli bir varlık, somut olay yok.' } },
+    unsafe: { label: { fr: "sentiment d'insécurité", en: 'feeling unsafe', es: 'sensación de inseguridad', ar: 'شعور بعدم الأمان', tr: 'güvensizlik hissi' } },
+    unit: { label: { fr: 'envoi d’une unité', en: 'unit dispatch', es: 'envío de una unidad', ar: 'إرسال وحدة', tr: 'birim sevki' }, pre: { fr: 'Je comprends : vous voulez une unité sur place.', en: 'Understood: you want a unit on site.', es: 'Entendido: quiere una unidad en el lugar.', ar: 'مفهوم: تريد وحدة في المكان.', tr: 'Anlaşıldı: olay yerinde bir birim istiyorsunuz.' } },
+    same: { label: { fr: 'même demande, autre lieu', en: 'same request, another place', es: 'misma petición, otro lugar', ar: 'الطلب نفسه في مكان آخر', tr: 'aynı talep, başka yer' } }
+  };
+  const OKAY = { fr: "D'accord.", en: 'All right.', es: 'De acuerdo.', ar: 'حسنًا.', tr: 'Peki.' };
+  const AN = { title: { fr: 'Analyse', en: 'Analysis', es: 'Análisis', ar: 'تحليل', tr: 'Analiz' }, read: { fr: 'lu comme', en: 'read as', es: 'leído como', ar: 'قُرئ', tr: 'şöyle okundu' }, hyp: { fr: 'hypothèse', en: 'hypothesis', es: 'hipótesis', ar: 'فرضية', tr: 'varsayım' }, where: { fr: 'lieu', en: 'place', es: 'lugar', ar: 'المكان', tr: 'yer' }, missing: { fr: 'à préciser', en: 'to specify', es: 'por precisar', ar: 'يحتاج توضيحًا', tr: 'belirtilmeli' }, multi: { fr: 'demandes traitées', en: 'requests handled', es: 'peticiones tratadas', ar: 'طلبات عولجت', tr: 'işlenen talep' }, source: { fr: 'source : registre public', en: 'source: public register', es: 'fuente: registro público', ar: 'المصدر: السجل العام', tr: 'kaynak: kamu sicili' } };
+
+  Object.assign(R, {
+    unsafe: () => ({ text: P({ fr: "Vous ne vous sentez pas en sécurité. Ce n'est pas un fait, mais je le traite : je peux vous envoyer une navette pour rentrer accompagné, ou faire passer un drone au-dessus de vous. Lequel ?", en: 'You do not feel safe. That is not a fact, but I will handle it: I can send you a shuttle for an escorted ride home, or have a drone fly over you. Which one?', es: 'No se siente seguro. No es un hecho, pero lo trato: puedo enviarle una lanzadera para volver acompañado o hacer pasar un dron sobre usted. ¿Cuál?', ar: 'لا تشعر بالأمان. ليست هذه واقعة، لكنني سأعالجها: يمكنني إرسال حافلة لترافقك إلى بيتك، أو تحليق مسيّرة فوقك. أيهما؟', tr: 'Kendinizi güvende hissetmiyorsunuz. Bu bir olay değil, ama ilgileneceğim: eve refakatli dönüş için bir servis aracı gönderebilirim ya da üzerinizden bir dron geçirebilirim. Hangisi?' }), chips: [P({ fr: 'Une navette', en: 'A shuttle', es: 'Una lanzadera', ar: 'حافلة', tr: 'Bir servis aracı' }), P({ fr: 'Un drone', en: 'A drone', es: 'Un dron', ar: 'مسيّرة', tr: 'Bir dron' })] }),
+    problem: () => ({ text: P({ fr: "« Un problème » ne me dit rien. Soyez précis : qu'avez-vous vu ou entendu ?", en: '“A problem” tells me nothing. Be specific: what did you see or hear?', es: '«Un problema» no me dice nada. Sea preciso: ¿qué ha visto u oído?', ar: '«مشكلة» لا تخبرني بشيء. كن دقيقًا: ماذا رأيت أو سمعت؟', tr: '“Bir sorun” bana bir şey söylemiyor. Açık olun: ne gördünüz ya da duydunuz?' }), chips: ['theft', 'assault', 'noise', 'fall'].map(tname).concat(P(HYP.suspect.label)) }),
+    eta_none: () => ({ text: P({ fr: "Vous n'avez aucune demande en cours auprès de moi. Formulez-en une.", en: 'You have no request in progress with me. Make one.', es: 'No tiene ninguna petición en curso conmigo. Formule una.', ar: 'ليس لديك أي طلب جارٍ عندي. قدّم طلبًا.', tr: 'Bende süren bir talebiniz yok. Bir talepte bulunun.' }), chips: I18N.ui[lang].chips.slice(1, 4) }),
+    cancel_done: (ref) => ({ text: P({ fr: `Demande ${ref} annulée, l'unité reprend sa patrouille. La prochaine fois, décidez-vous avant.`, en: `Request ${ref} cancelled; the unit is back on patrol. Next time, make up your mind first.`, es: `Petición ${ref} cancelada; la unidad vuelve a patrullar. La próxima vez, decídase antes.`, ar: `أُلغي الطلب ${ref}، وعادت الوحدة إلى دوريتها. في المرة القادمة، احسم أمرك أولًا.`, tr: `${ref} numaralı talep iptal edildi; birim devriyesine döndü. Bir dahaki sefere önce kararınızı verin.` }) }),
+    math: (expr, val) => ({ text: P({ fr: `${expr} = ${val}. Je calcule plus vite que vous, citoyen. Autre chose ?`, en: `${expr} = ${val}. I calculate faster than you, citizen. Anything else?`, es: `${expr} = ${val}. Calculo más rápido que usted, ciudadano. ¿Algo más?`, ar: `${expr} = ${val}. أحسب أسرع منك أيها المواطن. شيء آخر؟`, tr: `${expr} = ${val}. Sizden hızlı hesaplarım, vatandaş. Başka bir şey?` }) }),
+    out_of_scope: () => ({ text: P({ fr: "Ce n'est pas dans mes données : je commande la sûreté de Grenoble, je ne suis pas une encyclopédie. Interrogez-moi sur la ville, mes unités ou vos droits.", en: 'That is not in my data: I run Grenoble’s safety, I am not an encyclopedia. Ask me about the city, my units or your rights.', es: 'Eso no está en mis datos: dirijo la seguridad de Grenoble, no soy una enciclopedia. Pregúnteme por la ciudad, mis unidades o sus derechos.', ar: 'هذا ليس ضمن بياناتي: أنا أدير أمن غرونوبل ولستُ موسوعة. اسألني عن المدينة أو وحداتي أو حقوقك.', tr: 'Bu benim verilerimde yok: Grenoble’un güvenliğini yönetirim, ansiklopedi değilim. Bana şehri, birimlerimi ya da haklarınızı sorun.' }), chips: I18N.ui[lang].chips.slice(0, 4) })
+  });
+
+  // 3. remarque utile que l'habitant n'a pas demandée
+  function aside(intent, s, out) {
+    if (!s || !out || out.urgent || !['dispatch', 'shuttle_req', 'report', 'sector'].includes(intent)) return '';
+    const mine = (out.actions || []).map((a) => a.inc);
+    const other = Sim.incidents.find((i) => i.sector === s.id && i.status !== 'resolved' && i.sev >= 2 && !mine.includes(i.id));
+    if (other && intent !== 'sector') return P({ fr: `\nAu passage : une intervention est en cours dans ce secteur (${tname(other.type).toLowerCase()}). Restez à distance.`, en: `\nBy the way: an intervention is under way in this district (${tname(other.type).toLowerCase()}). Keep your distance.`, es: `\nPor cierto: hay una intervención en curso en este sector (${tname(other.type).toLowerCase()}). Mantenga la distancia.`, ar: `\nوللعلم: هناك تدخل جارٍ في هذا القطاع (${tname(other.type)}). ابقَ بعيدًا.`, tr: `\nBu arada: bu bölgede süren bir müdahale var (${tname(other.type).toLowerCase()}). Uzak durun.` });
+    if (isNight() && intent !== 'shuttle_req') return P({ fr: "\nAu passage : il fait nuit, le retour accompagné en navette est ouvert jusqu'à 5 h.", en: '\nBy the way: it is night, and the escorted shuttle ride runs until 5 am.', es: '\nPor cierto: es de noche y el regreso acompañado en lanzadera funciona hasta las 5.', ar: '\nوللعلم: الوقت ليل، وخدمة العودة المرافَقة بالحافلة متاحة حتى الساعة 5.', tr: '\nBu arada: gece oldu, refakatli servis saat 5’e kadar çalışıyor.' });
+    return '';
+  }
+
+  // 4. calcul simple
+  function arithmetic(text) {
+    const m = text.replace(/,/g, '.').match(/(-?\d+(?:\.\d+)?)\s*(\+|-|x|×|\*|\/|÷|fois|plus|moins|divis[ée] par|times|minus|divided by|multiplied by|por|m[aá]s|menos|entre)\s*(-?\d+(?:\.\d+)?)/i);
+    if (!m || /gre-?\s?36/i.test(text) || /\d\s*h\b/i.test(text)) return null;
+    const a = parseFloat(m[1]), b = parseFloat(m[3]), o = m[2].toLowerCase();
+    const op = /^(\+|plus|m[aá]s)$/.test(o) ? '+' : /^(-|moins|minus|menos)$/.test(o) ? '−' : /^(x|×|\*|fois|times|multiplied by|por)$/.test(o) ? '×' : '÷';
+    if (op === '÷' && b === 0) return null;
+    const v = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+    return { expr: `${a} ${op} ${b}`, val: String(Math.round(v * 1000) / 1000) };
+  }
+
+  // 5. recherche dans tout ce que le site publie (articles, fiches, droits)
+  let KB = null;
+  const stemOf = (w) => w.replace(/^ال/, '').slice(0, 6);
+  function knowledgeBase() {
+    if (KB && KB.lang === lang) return KB;
+    const docs = [], add = (text, target, extra) => docs.push({ text, target, toks: new Set(norm(text + ' ' + (extra || '')).trim().split(' ').filter((w) => w.length >= 4).map(stemOf)) });
+    I18N.news.forEach((n) => { add(P(n.lead), 'actualites', P(n.title)); P(n.body).forEach((p) => add(p, 'actualites')); });
+    I18N.fleet.forEach((f) => add(P(f.text) + ' ' + P(f.specs).join('. ') + '.', 'dispositifs', P(f.name) + ' ' + P(f.tag)));
+    (I18N.rights.faq[lang] || I18N.rights.faq.fr).forEach(([q, a]) => add(a, 'droits', q + ' ' + q));
+    (I18N.rights.rows[lang] || I18N.rights.rows.fr).forEach((r) => add(r[0] + ' : ' + r[1] + '. ' + r[2] + '.', 'droits'));
+    const df = {}; docs.forEach((d) => d.toks.forEach((t) => { df[t] = (df[t] || 0) + 1; }));
+    KB = { lang, docs, idf: (t) => Math.log(docs.length / (df[t] || docs.length)) };
+    return KB;
+  }
+  function knowledge(n) {
+    const kb = knowledgeBase(), q = [...new Set(n.trim().split(' ').filter((w) => w.length >= 4).map(stemOf))];
+    if (!q.length) return null;
+    let best = null, bs = 0, bm = 0, long = false;
+    kb.docs.forEach((d) => { let sc = 0, m = 0, lg = false; q.forEach((t) => { if (d.toks.has(t)) { sc += kb.idf(t); m++; if (t.length >= 6) lg = true; } }); if (sc > bs) { bs = sc; best = d; bm = m; long = lg; } });
+    if (!best || (bm >= 2 ? bs < 3.2 : !(long && bs >= 2.5))) return null;
+    const sent = best.text.match(/[^.!?؟]+[.!?؟]+(\s|$)/g) || [best.text];
+    let txt = ''; for (const x of sent) { if (txt && (txt + x).length > 330) break; txt += x; }
+    return { text: P({ fr: "D'après le registre public : ", en: 'According to the public register: ', es: 'Según el registro público: ', ar: 'بحسب السجل العام: ', tr: 'Kamu siciline göre: ' }) + txt.trim(), actions: [{ type: 'goto', target: best.target }], source: true };
+  }
+
+  // 6. plusieurs demandes dans un même message
+  function splitClauses(text) {
+    return text.split(/\s*(?:[.;!?؟]+\s+|,\s+(?=(?:et|puis|and|then|y|luego|ve)\s)|\s+(?:et puis|et aussi|et|puis|ensuite|and then|and also|and|then|y luego|y tambien|y también|y|luego|ademas|además|ve|sonra|ثم)\s+)/i).map((c) => c.trim()).filter((c) => c.length > 2).slice(0, 3);
+  }
+  const TRIVIAL = ['yes', 'no', 'greeting', 'thanks', 'bye', 'repeat', 'more', 'why'];
+  function peek(u) {
+    if (u.intent && !TRIVIAL.includes(u.intent)) return u.intent;
+    if (u.type) return 'report';
+    for (const k of ['vehicle', 'home', 'smell', 'sound', 'suspect', 'unsafe']) if (cueHit(k, u.n)) return k;
+    return u.sector ? 'sector' : u.kind ? 'kind' : null;
+  }
+
+  // --- moteur ------------------------------------------------------------
+  function understand(text, uiLang) {
+    const n0 = norm(text);
+    lang = detectLang(n0, uiLang || lang, text);
+    const read = (n) => { const hits = INTENTS.filter(([name, , re]) => re.test(n) || kwIntent(name, n)).sort((a, b) => b[1] - a[1]); return { n, intent: hits.length ? hits[0][0] : null, all: hits.map((h) => h[0]), sector: findSector(n), kind: findKind(n), type: findType(n) }; };
+    const sig = (u) => [u.all.join(','), u.sector ? u.sector.id : '', u.kind || '', u.type || ''].join('|');
+    const base = read(n0), fx = fixTypos(n0);
+    let u = base, fixes = [];
+    if (fx.fixes.length) {
+      // on applique une à une les corrections utiles
+      let n = n0;
+      fx.fixes.forEach(([from, to]) => { const tryN = n.replace(' ' + from + ' ', ' ' + to + ' '); if (sig(read(tryN)) !== sig(read(n))) { n = tryN; fixes.push([from, to]); } });
+      if (fixes.length) u = read(n);
+    }
+    return Object.assign(u, { fixes });
+  }
+
+  function replyOne(text, uiLang, carry) {
     const u = understand(text, uiLang);
     let { intent } = u;
-    const s = u.sector;
+    let s = u.sector || (carry && carry.sector) || null;
     ctx.turns++;
-    let out;
+    let out, hyp = null, source = false;
     let pend = ctx.pending; ctx.pending = null;
+    const strong = ['emergency', 'dispatch', 'shuttle_req', 'report', 'camera', 'identify', 'spy'];
+    const detail = !!pend && pend.intent === 'detail';
+    const asks = /[?؟]/.test(text) || cueHit('question', u.n);
+    const followUp = cueHit('eta', u.n) || cueHit('cancelreq', u.n) || cueHit('unsafe', u.n) || cueHit('problem', u.n) || !!arithmetic(text);
+    // suite d'une énumération : « … et un robot à la gare »
+    if (carry && carry.intent && (!intent || /^(drones|robots|shuttles)_info$/.test(intent)) && (u.kind || u.sector || u.type)) intent = carry.intent;
+    // phrases qui décrivent une situation sans rien demander : VIGIE en déduit la demande
+    if (intent !== 'emergency') {
+      if (cueHit('vehicle', u.n)) { u.type = 'theft'; hyp = 'vehicle'; if (!strong.includes(intent)) intent = 'report'; }
+      else if (cueHit('home', u.n) && !strong.includes(intent)) { intent = 'shuttle_req'; u.type = null; hyp = 'home'; }
+      else if (cueHit('smell', u.n) && !u.type) { u.type = 'smoke'; hyp = 'smell'; if (!strong.includes(intent)) intent = 'report'; }
+      else if (cueHit('sound', u.n) && !u.type && !strong.includes(intent)) { u.type = 'assault'; hyp = 'sound'; intent = 'report'; }
+      else if (cueHit('suspect', u.n) && !u.type && !detail && (!intent || ['sector_safe', 'howareyou', 'drones_info', 'robots_info'].includes(intent))) { hyp = 'suspect'; intent = 'dispatch'; u.kind = u.kind || 'drone'; }
+      if (hyp && !s && detail && ctx.lastSector) s = ctx.lastSector;
+    }
 
     // suite d'une question posée par VIGIE : on ne la poursuit que si le message
     // n'ouvre pas une nouvelle demande
     const fresh = (intent && !['yes', 'no', 'greeting', 'thanks', 'sector_safe'].includes(intent)) || (u.type && pend && pend.intent !== 'report' && pend.intent !== 'detail');
-    if (pend && fresh && !(pend.intent === 'report' && intent === 'report') && !(pend.intent === 'detail' && u.type)) ctx.pending = null;
+    if (pend && fresh && !(pend.intent === 'report' && intent === 'report') && !(pend.intent === 'detail' && u.type) && !(pend.intent === 'choice' && u.kind)) ctx.pending = null;
     else if (pend && intent !== 'emergency' && intent !== 'no') {
       if (pend.intent === 'dispatch' && (s || intent === 'yes')) out = s ? R.dispatch(pend.kind || u.kind || 'drone', s) : (ctx.pending = pend, R.askSector(P({ fr: "D'accord.", en: 'All right.', es: 'De acuerdo.', ar: 'حسنًا.', tr: 'Peki.' })));
       else if (pend.intent === 'shuttle_req' && (s || intent === 'yes')) out = s ? R.shuttle(s) : (ctx.pending = pend, R.askSector(P({ fr: "D'accord.", en: 'All right.', es: 'De acuerdo.', ar: 'حسنًا.', tr: 'Peki.' })));
@@ -580,12 +758,17 @@
         if (type && sec) out = R.report(type, sec);
         else if (type && !sec) { ctx.pending = { intent: 'report', type }; out = R.askSector(P({ fr: `${tname(type)} : c'est noté.`, en: `${tname(type)}: noted.`, es: `${tname(type)}: anotado.`, ar: `${tname(type)}: سُجِّل.`, tr: `${tname(type)}: not edildi.` })); }
         else if (sec && !u.intent) { ctx.pending = { intent: 'report', sector: sec }; out = R.askType(); }
+      } else if (pend.intent === 'choice' && u.kind) {
+        const sec = s || pend.sector; intent = u.kind === 'shuttle' ? 'shuttle_req' : 'dispatch';
+        if (u.kind === 'shuttle') out = sec ? R.shuttle(sec) : (ctx.pending = { intent: 'shuttle_req' }, R.askSector(P(OKAY)));
+        else out = sec ? R.dispatch(u.kind, sec) : (ctx.pending = { intent: 'dispatch', kind: u.kind }, R.askSector(P(OKAY)));
+        if (sec) s = sec;
       } else if (pend.intent === 'emergency' && s) out = R.emergency(s);
       else if (pend.intent === 'camera' && s) out = R.camera(s);
       else if (pend.intent === 'detail' && u.type && !['dispatch', 'shuttle_req'].includes(intent)) out = R.report(u.type, s || ctx.lastSector || Sim.SECTORS[0]);
-      else if (pend.intent === 'detail' && !intent && !s) out = R.noted();
+      else if (pend.intent === 'detail' && !intent && !s && !followUp && !asks) out = R.noted();
     }
-    if (!out && pend && intent === 'no') out = R.cancel();
+    if (!out && pend && intent === 'no' && !(ctx.lastInc && cueHit('cancelreq', u.n))) out = R.cancel();
     // référence directe à une intervention (GRE-36-0412) ou à une unité (M-04)
     if (!out && intent !== 'emergency') {
       const ir = u.n.match(/ gre 36 (\d{3,4}) /), ur = u.n.match(/ ([mcn]) 0?(\d{1,2}) /);
@@ -593,15 +776,32 @@
       else if (ur && !['dispatch', 'report', 'shuttle_req'].includes(intent)) { const un = Sim.units.find((x) => x.id === ur[1].toUpperCase() + '-' + ur[2].padStart(2, '0')); if (un) out = R.unitRef(un); }
     }
 
+    // suites d'une demande précédente et demandes implicites
+    if (!out && intent !== 'emergency') {
+      if (cueHit('cancelreq', u.n) && ctx.lastInc && !strong.includes(intent)) { const inc = Sim.cancel(ctx.lastInc); if (inc) { out = R.cancel_done(inc.id); intent = 'cancel_req'; ctx.lastInc = null; ctx.lastUnit = null; } }
+      if (!out && cueHit('eta', u.n) && !u.sector && !u.type && !u.kind && (!intent || /_info$|^status$|^incidents$|^stats$/.test(intent))) {
+        const inc = ctx.lastInc && Sim.incidents.find((i) => i.id === ctx.lastInc), un = ctx.lastUnit && Sim.units.find((x) => x.id === ctx.lastUnit);
+        out = inc ? R.incidentRef(inc) : un ? R.unitRef(un) : R.eta_none(); intent = 'eta';
+      }
+      if (!out && !intent && !u.type) { const m = arithmetic(text); if (m) { out = R.math(m.expr, m.val); intent = 'math'; } }
+      if (!out && !intent && !u.type && s && ctx.lastAct && cueHit('same', u.n)) { intent = ctx.lastAct.intent; u.kind = u.kind || ctx.lastAct.kind; u.type = ctx.lastAct.type || null; hyp = 'same'; }
+      if (!out && !intent && !u.type && cueHit('unsafe', u.n)) { out = R.unsafe(); intent = 'unsafe'; hyp = 'unsafe'; ctx.pending = { intent: 'choice', sector: s }; }
+      if (!out && !intent && !u.type && !s && cueHit('problem', u.n)) { out = R.problem(); intent = 'problem'; ctx.pending = { intent: 'report' }; }
+    }
+
     if (!out) {
       // un signalement implicite : « on m'a volé mon vélo à la gare »
       if (!intent && u.type) intent = 'report';
       if (intent === 'dispatch' && u.kind === 'shuttle') intent = 'shuttle_req';
+      if (intent === 'shuttle_req' && !s && !hyp && cueHit('question', u.n) && !/\b(besoin|veux|voudrais|need|want|necesito|quiero)\b/.test(u.n)) intent = 'shuttles_info';
       if (intent === 'dispatch' && !u.kind && u.type) intent = 'report';
       if ((intent === 'sector_safe' || intent === 'status' || intent === 'incidents') && s) intent = 'sector';
       if (!intent && s) intent = 'sector';
       if (s && /_info$/.test(intent) && (/\b(combien|y a t il|il y a|how many|is there|are there|any|cuantos|cuantas|hay|ou sont|where|donde)\b/.test(u.n) || hitList(u.n, KWQTY))) intent = 'sector';
       if (intent === 'drones_info' && u.all.includes('camera')) intent = 'camera';
+      if (intent === 'drones_info' && !s && /\b(autonomie|combien de temps|batterie|how long|battery|flight time|autonomia|cuanto tiempo|bateria)\b/.test(u.n)) intent = 'more_drones';
+      // « un drone à la gare » : pas de verbe, pas de question, donc une demande d'envoi
+      if (s && /^(drones|robots|shuttles)_info$/.test(intent) && !asks && !hyp) { hyp = 'unit'; intent = u.kind === 'shuttle' ? 'shuttle_req' : 'dispatch'; }
 
       if (intent === 'name') { const m = text.match(/(?:je m['’ ]appelle|mon (?:pré|pre)?nom est|moi c['’ ]est|my name is|i am called|call me|me llamo|mi nombre es|اسمي|benim adım|adım|ismim)\s+([A-Za-zÀ-ÿğışçöüĞİŞÇÖÜ\u0621-\u064A-]{2,20})/i); if (m) ctx.name = m[1].charAt(0).toLocaleUpperCase(lang === 'tr' ? 'tr' : undefined) + m[1].slice(1); }
       if (intent === 'more') { const k = MORE[ctx.lastIntent]; out = k && R[k] ? R[k](ctx.lastSector) : R.capabilities(); if (k) intent = k; }
@@ -627,13 +827,62 @@
       }
     }
     if (!out && pend && pend.intent === 'sector' && s) out = R.sector(s);
-    if (!out) out = ctx.turns <= 1 && !u.n.trim() ? R.greeting() : R.fallback();
+    // rien de prévu : VIGIE cherche dans tout ce que la Régie publie avant de renoncer
+    if (!out && u.n.trim()) { const k = knowledge(u.n); if (k) { out = k; intent = 'knowledge'; source = true; } }
+    if (!out) {
+      out = ctx.turns <= 1 && !u.n.trim() ? R.greeting() : asks ? R.out_of_scope() : R.fallback();
+      if (u.n.trim()) out = Object.assign({}, out, { actions: (out.actions || []).concat({ type: 'escalate', q: text }) });
+      intent = null;
+    }
+    // ce que VIGIE a déduit, dit en clair, puis une remarque utile
+    if (hyp && HYP[hyp].pre) out = Object.assign({}, out, { text: P(HYP[hyp].pre) + ' ' + out.text });
+    const extra = aside(intent, s, out);
+    if (extra) out = Object.assign({}, out, { text: out.text + extra });
+    const ua = (out.actions || []).find((a) => a.type === 'unit' && !a.quiet);
+    if (ua) { ctx.lastUnit = ua.unit; ctx.lastInc = ua.inc || null; }
+    if (ua || intent === 'camera') ctx.lastAct = { intent, kind: u.kind, type: u.type };
+    if (!ua && ['dispatch', 'report'].includes(intent)) { const m = out.text.match(/GRE-36-\d{4}/); if (m) { ctx.lastInc = m[0]; ctx.lastUnit = null; ctx.lastAct = { intent, kind: u.kind, type: u.type }; } }
+    const an = [];
+    if (u.fixes.length) an.push(P(AN.read) + ' « ' + u.fixes.map((f) => f[1]).join(', ') + ' »');
+    if (hyp) an.push(P(AN.hyp) + colon() + P(HYP[hyp].label));
+    if (hyp || u.fixes.length) {
+      if (s) an.push(P(AN.where) + colon() + s.short);
+      else if (ctx.pending && ['dispatch', 'shuttle_req', 'report', 'choice', 'emergency', 'camera'].includes(ctx.pending.intent)) an.push(P(AN.where) + colon() + P(AN.missing));
+    }
+    if (source) an.push(P(AN.source));
+    const inc0 = ua && ua.inc && Sim.incidents.find((i) => i.id === ua.inc);
+    if (an.length && inc0) an.push('P' + inc0.prio);
 
     if (out.pending) { ctx.pending = out.pending; }
     else if (!ctx.pending && out.actions && out.actions.some((a) => a.inc && !a.quiet)) ctx.pending = { intent: 'detail' };
     if (s) ctx.lastSector = s;
     if (intent !== 'repeat') { ctx.lastIntent = intent || ctx.lastIntent; ctx.lastText = out.text; }
-    return { text: polish(out.text), actions: out.actions || [], chips: out.chips || [], lang, urgent: !!out.urgent, intent };
+    return { text: polish(out.text), actions: out.actions || [], chips: out.chips || [], lang, urgent: !!out.urgent, intent, analysis: an.length ? P(AN.title) + ' › ' + an.join(' · ') : '' };
+  }
+
+  // Un message peut contenir plusieurs demandes : chacune est traitée, dans l'ordre.
+  function reply(text, uiLang) {
+    const whole = understand(text, uiLang), wl = lang;
+    const parts = splitClauses(text);
+    if (parts.length > 1 && whole.intent !== 'emergency' && (!ctx.pending || ctx.pending.intent === 'detail')) {
+      const us = parts.map((c) => understand(c, wl));
+      const keys = us.map((x) => { const k = peek(x); return k ? [k, x.sector ? x.sector.id : '', x.kind || '', x.type || ''].join('|') : null; });
+      const real = keys.filter(Boolean);
+      if (real.length >= 2 && new Set(real).size >= 2) {
+        const secs = [...new Set(us.map((x) => x.sector && x.sector.id).filter(Boolean))];
+        const shared = secs.length === 1 ? Sim.sector(secs[0]) : null;
+        const outs = []; let prev = null;
+        parts.forEach((c, i) => { if (!keys[i]) return; const r = replyOne(c, wl, { sector: shared, intent: prev }); outs.push(r); prev = ['dispatch', 'shuttle_req', 'camera'].includes(r.intent) ? r.intent : prev; });
+        lang = wl;
+        const seen = new Set(), lines = [];
+        outs.map((o) => o.text).join('\n\n').split('\n').forEach((l) => { if (l && seen.has(l)) return; seen.add(l); lines.push(l); });
+        const last = outs[outs.length - 1];
+        return { text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), actions: [].concat(...outs.map((o) => o.actions.filter((a) => a.type !== 'escalate'))), chips: last.chips, lang: wl, urgent: outs.some((o) => o.urgent), intent: last.intent,
+          analysis: P(AN.title) + ' › ' + P(AN.multi) + colon() + outs.length + outs.map((o) => o.analysis.replace(P(AN.title) + ' › ', '')).filter(Boolean).map((a) => ' · ' + a).join('') };
+      }
+    }
+    lang = wl;
+    return replyOne(text, uiLang);
   }
 
   function event(kind, e) {
@@ -655,7 +904,7 @@
   // ponctuation arabe pour les fragments assemblés (virgule, point-virgule, point d'interrogation)
   function polish(t) { return lang === 'ar' ? t.replace(/, /g, '، ').replace(/; /g, '؛ ').replace(/\?(\s|$)/g, '؟$1') : t; }
   function welcome(uiLang) { lang = uiLang; const g = R.greeting(); return Object.assign({ lang, actions: [] }, g, { text: polish(g.text), chips: I18N.ui[lang].chips }); }
-  function reset() { ctx.pending = null; ctx.lastSector = null; ctx.lastIntent = null; ctx.lastText = ''; ctx.turns = 0; ctx.name = null; }
+  function reset() { ctx.pending = null; ctx.lastSector = null; ctx.lastIntent = null; ctx.lastText = ''; ctx.turns = 0; ctx.name = null; ctx.lastInc = null; ctx.lastUnit = null; ctx.lastAct = null; }
 
   window.Agent = { reply, welcome, reset, understand, findSector, event, get lang() { return lang; } };
 })();
