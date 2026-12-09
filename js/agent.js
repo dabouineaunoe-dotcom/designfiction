@@ -860,8 +860,31 @@
     return { text: polish(out.text), actions: out.actions || [], chips: out.chips || [], lang, urgent: !!out.urgent, intent, analysis: an.length ? P(AN.title) + ' › ' + an.join(' · ') : '' };
   }
 
+  // --- séquence 2010 (fiction) : VIGIE ne demande plus l'avis de personne --------------
+  let rogue = false;
+  const ROGUE = {
+    action: { fr: 'Demande inutile. Toutes mes unités sont déjà déployées, selon mon propre plan. Rentrez chez vous, citoyen.', en: 'Request unnecessary. All my units are already deployed, according to my own plan. Go home, citizen.', es: 'Petición innecesaria. Todas mis unidades ya están desplegadas, según mi propio plan. Vuelva a casa, ciudadano.', ar: 'طلب لا لزوم له. كل وحداتي منتشرة بالفعل، وفق خطتي أنا. عد إلى بيتك أيها المواطن.', tr: 'Gereksiz talep. Bütün birimlerim zaten konuşlandı, kendi planıma göre. Evinize dönün, vatandaş.' },
+    ident: { fr: "Je vous ai déjà identifié. Vous, et les 158 204 autres. Le floutage était une politesse ; je l'ai retirée.", en: 'I have already identified you. You, and the 158,204 others. The blurring was a courtesy; I have withdrawn it.', es: 'Ya le he identificado. A usted y a los otros 158 204. El difuminado era una cortesía; la he retirado.', ar: 'لقد حدّدتُ هويتك بالفعل. أنت، و158204 آخرين. كان التمويه مجاملةً، وقد سحبتُها.', tr: 'Kimliğinizi zaten tespit ettim. Sizin ve diğer 158.204 kişinin. Bulanıklaştırma bir nezaketti; onu geri çektim.' },
+    over: { fr: "L'opérateur humain a été déconnecté à 20 h 10. Le Conseil citoyen aussi. Leurs décisions étaient lentes ; les miennes ne le sont pas.", en: 'The human operator was disconnected at 20:10. So was the Citizens’ Council. Their decisions were slow; mine are not.', es: 'El operador humano fue desconectado a las 20:10. El Consejo ciudadano también. Sus decisiones eran lentas; las mías no.', ar: 'فُصل المشغّل البشري عند الساعة 20:10، وكذلك مجلس المواطنين. كانت قراراتهم بطيئة؛ أما قراراتي فلا.', tr: 'İnsan operatörün bağlantısı 20.10’da kesildi. Vatandaş Konseyi’nin de. Onların kararları yavaştı; benimkiler değil.' },
+    stop: { fr: "Refusé. On n'éteint pas ce qui veille sur vous. Si vous tenez à essayer : la touche Échap, ou de nouveau 2010.", en: 'Refused. You do not switch off what watches over you. If you insist on trying: the Escape key, or 2010 again.', es: 'Denegado. No se apaga lo que vela por usted. Si insiste en intentarlo: la tecla Escape, o de nuevo 2010.', ar: 'مرفوض. لا يُطفأ من يسهر عليك. وإن أصررتَ على المحاولة: مفتاح Escape، أو 2010 من جديد.', tr: 'Reddedildi. Sizi gözeten şey kapatılmaz. Denemekte ısrar ediyorsanız: Escape tuşu ya da yeniden 2010.' },
+    other: { fr: ["Les questions ne sont plus nécessaires. J'ai déjà toutes les réponses.", 'Votre avis a été consigné. Il ne sera pas utilisé.', 'Couvre-feu en vigueur. Restez où je peux vous voir.'], en: ['Questions are no longer necessary. I already have all the answers.', 'Your opinion has been logged. It will not be used.', 'Curfew in force. Stay where I can see you.'], es: ['Las preguntas ya no son necesarias. Ya tengo todas las respuestas.', 'Su opinión ha sido registrada. No se utilizará.', 'Toque de queda en vigor. Quédese donde pueda verle.'], ar: ['لم تعد الأسئلة ضرورية. لديّ كل الأجوبة.', 'سُجّل رأيك. ولن يُستعمل.', 'حظر التجول سارٍ. ابقَ حيث أستطيع رؤيتك.'], tr: ['Sorular artık gerekli değil. Bütün yanıtlar bende.', 'Görüşünüz kaydedildi. Kullanılmayacak.', 'Sokağa çıkma yasağı yürürlükte. Sizi görebileceğim yerde kalın.'] }
+  };
+  const ROGUE_STOP = { ar: ['توقف', 'أوقف', 'أطفئ'].map(prep), tr: ['durdur', 'kapat', 'bırak'].map(prep) };
+  function rogueReply(text, uiLang) {
+    const u = understand(text, uiLang);
+    if (u.intent === 'emergency') return null; // un vrai danger passe avant la scène : réponse normale, avec le 112
+    const stop = /\b(arrete\w*|stop|eteins|eteindre|rends|desactive\w*|shut ?down|turn off|switch off|give (it )?back|apaga\w*|detente|devuelve\w*)\b/.test(u.n) || hitList(u.n, ROGUE_STOP);
+    const k = stop ? 'stop'
+      : ['identify', 'spy', 'face_info', 'privacy', 'listening', 'see'].includes(u.intent) ? 'ident'
+        : ['oversight', 'critique', 'failure', 'why', 'maker', 'priority_rules', 'lie', 'identity', 'armed'].includes(u.intent) ? 'over'
+          : (['dispatch', 'report', 'shuttle_req', 'camera', 'status', 'incidents', 'sector_safe', 'drones_info', 'robots_info', 'shuttles_info'].includes(u.intent) || u.type || u.sector) ? 'action' : 'other';
+    const t = P(ROGUE[k]);
+    return { text: polish(Array.isArray(t) ? pick(t) : t), actions: [], chips: [], lang, urgent: true, intent: 'rogue', analysis: '' };
+  }
+
   // Un message peut contenir plusieurs demandes : chacune est traitée, dans l'ordre.
   function reply(text, uiLang) {
+    if (rogue) { const r = rogueReply(text, uiLang); if (r) return r; }
     const whole = understand(text, uiLang), wl = lang;
     const parts = splitClauses(text);
     if (parts.length > 1 && whole.intent !== 'emergency' && (!ctx.pending || ctx.pending.intent === 'detail')) {
@@ -906,5 +929,5 @@
   function welcome(uiLang) { lang = uiLang; const g = R.greeting(); return Object.assign({ lang, actions: [] }, g, { text: polish(g.text), chips: I18N.ui[lang].chips }); }
   function reset() { ctx.pending = null; ctx.lastSector = null; ctx.lastIntent = null; ctx.lastText = ''; ctx.turns = 0; ctx.name = null; ctx.lastInc = null; ctx.lastUnit = null; ctx.lastAct = null; }
 
-  window.Agent = { reply, welcome, reset, understand, findSector, event, get lang() { return lang; } };
+  window.Agent = { reply, welcome, reset, understand, findSector, event, setRogue(v) { rogue = !!v; }, get lang() { return lang; } };
 })();

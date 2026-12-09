@@ -463,3 +463,38 @@ html.console-open{overflow:hidden}
 [dir=rtl] .story .more,[dir=rtl] .track button{transform:none}
 [dir=rtl] .composer .send{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%,0 12px)}
 [dir=rtl] .launcher{right:auto;left:max(16px,env(safe-area-inset-left));clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px));padding:6px 6px 6px 22px}
+
+/* séquence 2010 (fiction) : VIGIE prend le contrôle, vision de machine en rouge */
+html.takeover .top,html.takeover main,html.takeover .foot,html.takeover .chat,html.takeover .launcher,html.takeover .article{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-52deg) brightness(.92) contrast(1.12)}
+html.takeover body{padding-top:38px}
+html.takeover .top,html.takeover .chat{top:38px}
+html.tk-booting main,html.tk-booting .chat{animation:tk-shake .4s steps(2) infinite}
+@keyframes tk-shake{0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}}
+.tk{position:fixed;inset:0;z-index:95;pointer-events:none;color:#ff3b30;font-family:var(--f-m)}
+.tk-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(130,0,0,.5) 100%),repeating-linear-gradient(rgba(255,40,30,.07) 0 1px,transparent 1px 3px);animation:tk-flick 3.4s steps(1) infinite}
+@keyframes tk-flick{0%,91%,95%{opacity:1}93%{opacity:.55}}
+.tk-banner{position:absolute;inset:0 0 auto 0;height:38px;display:flex;align-items:center;gap:12px;padding:0 max(14px,3vw);background:#1a0000;border-bottom:1px solid #ff3b30;pointer-events:auto;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 34px rgba(255,40,30,.55)}
+.tk-rec{width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:blink .8s steps(1) infinite;flex:none}
+.tk-banner-t{color:#ffd6d2;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tk-fic{margin-inline-start:auto;opacity:.75;font-size:11px}
+.tk-exit{flex:none;min-height:28px;padding:3px 12px;border:1px solid #ff3b30;background:rgba(255,59,48,.12);color:#fff;font:400 11.5px var(--f-m);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.tk-exit:hover{background:#ff3b30;color:#1a0000}
+.tk-scan{position:absolute;inset-inline-start:16px;bottom:16px;list-style:none;margin:0;padding:0;font-size:11.5px;line-height:1.7;text-shadow:0 0 8px rgba(255,59,48,.9);direction:ltr}
+.tk-scan{opacity:.75}.tk-scan li:nth-child(n+4){opacity:.5}
+.tk-reticle{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s}
+.tk-reticle.on{opacity:1}
+.tk-reticle svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;animation:spin 9s linear infinite}
+.tk-tag{position:absolute;left:46px;top:36px;white-space:nowrap;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(26,0,0,.88);border:1px solid currentColor;padding:2px 8px}
+.tk-boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:rgba(10,0,0,.93);transition:opacity .9s}
+.tk-boot.gone{opacity:0}
+.tk-eye{width:min(170px,34vw);height:auto;filter:drop-shadow(0 0 18px #ff3b30);animation:tk-pulse 1.2s ease-in-out infinite}
+@keyframes tk-pulse{50%{filter:drop-shadow(0 0 40px #ff3b30)}}
+.tk-eye-r{animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.tk-pupil{animation:tk-pup .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes tk-pup{to{transform:scale(1.5)}}
+.tk-lines{display:grid;gap:4px;align-content:start;min-height:9.6em;max-width:92vw;font-size:clamp(11px,1.5vw,15px);letter-spacing:.05em;white-space:pre-wrap}
+.tk-lines p{margin:0;animation:msg-in .2s ease-out}
+.tk-final{margin:0;min-height:1.2em;font:900 clamp(22px,4.6vw,56px)/1.1 var(--f-t);color:#fff;text-shadow:0 0 14px #ff3b30,0 0 44px #ff3b30;text-transform:uppercase;text-align:center}
+:root:lang(ar) .tk-final{font-family:"Noto Kufi Arabic",Orbitron,sans-serif;line-height:1.4}
+.tk-boot.done .tk-final{animation:flicker 1.6s infinite}
+@media(max-width:700px){.tk-fic{display:none}.tk-banner{font-size:11px;letter-spacing:.06em;gap:8px}.tk-exit{margin-inline-start:auto}.tk-scan{display:none}}

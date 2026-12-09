@@ -87,9 +87,12 @@
   }
   // réserve gardée pour les urgences : les demandes de faible priorité attendent
   const RESERVE = { 1: 0, 2: 0, 3: 2, 4: 4 };
+  // Séquence 2010 (fiction) : VIGIE verrouille la ville, un drone tourne au-dessus de chaque secteur.
+  let lockdown = false;
+  function setLockdown(on) { lockdown = !!on; if (!lockdown) stats.bioActive = 0; emit('change'); }
   function vigilance() {
     const m = Math.min(...SECTORS.map((x) => safety(x.id)));
-    return { level: m >= 80 ? 1 : m >= 62 ? 2 : m >= 45 ? 3 : 4, min: m, worst: SECTORS.reduce((b, x) => (safety(x.id) < safety(b.id) ? x : b), SECTORS[0]).id };
+    return { level: lockdown ? 4 : m >= 80 ? 1 : m >= 62 ? 2 : m >= 45 ? 3 : 4, min: m, worst: SECTORS.reduce((b, x) => (safety(x.id) < safety(b.id) ? x : b), SECTORS[0]).id };
   }
 
   function assign(inc) {
@@ -198,6 +201,8 @@
         u.wait -= dt;
         if (u.wait > 0) return;
         if (u.battery < 22) { u.status = 'return'; u.tx = BASE.x + rnd(-8, 8); u.ty = BASE.y + rnd(-8, 8); emit('change'); return; }
+        if (lockdown && u.kind === 'drone') { const k = units.filter((x) => x.kind === 'drone').indexOf(u), sc = SECTORS[k % SECTORS.length], a = Date.now() / 3500 + k; u.sector = sc.id; u.tx = sc.x + Math.cos(a) * 32; u.ty = sc.y + Math.sin(a) * 32; u.wait = 0.4; return; }
+        if (lockdown && u.kind === 'shuttle') { u.status = 'return'; u.tx = BASE.x + rnd(-12, 12); u.ty = BASE.y + rnd(-12, 12); return; }
         const cur = sector(u.sector) || SECTORS[0];
         const near = SECTORS.filter((s) => dist(s, cur) < (u.kind === 'robot' ? 170 : 420));
         // les drones patrouillent d'abord là où l'indice de sûreté est le plus bas
@@ -262,7 +267,7 @@
 
   window.Sim = {
     SECTORS, BASE, TYPES, units, incidents, log, stats,
-    sector, nearestSector, report, cancel, safety, priority, vigilance, unitEta(u) { return Math.round(Math.hypot(u.tx - u.x, u.ty - u.y) / SPEED[u.kind]); }, dispatch, requestShuttle, summary, sectorInfo,
+    sector, nearestSector, report, cancel, safety, priority, vigilance, setLockdown, unitEta(u) { return Math.round(Math.hypot(u.tx - u.x, u.ty - u.y) / SPEED[u.kind]); }, dispatch, requestShuttle, summary, sectorInfo,
     on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
     start() { last = Date.now(); setInterval(tick, 500); }
   };

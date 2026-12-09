@@ -28,6 +28,7 @@
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
     renderFleet(); renderNews(); renderRights(); renderSectorLabels(); renderLive(); renderTicker(); renderChips(lastChips || I.ui[lang].chips);
     $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local');
+    if (window.Takeover) Takeover.relabel();
   }
   $$('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('vigie.lang', lang); lastChips = null; applyLang(); }));
 
@@ -36,7 +37,7 @@
     const s = Sim.summary();
     const d = now36();
     $('#top-tag').textContent = (lang === 'ar' ? 'غرونوبل' : 'Grenoble') + ' · ' + d.toLocaleDateString(locFmt(), { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + hm(d);
-    $('#hero-status').textContent = '> ' + T('hero.h1').replace('{n}', s.active).replace('{d}', fmtDur(s.avgResp));
+    $('#hero-status').textContent = window.Takeover && Takeover.active ? Takeover.status() : '> ' + T('hero.h1').replace('{n}', s.active).replace('{d}', fmtDur(s.avgResp));
     const k = [['kpi.inc', s.active, '', s.critical > 0], ['kpi.drones', s.dronesAir, '/' + s.dronesTotal], ['kpi.robots', s.robotsOut, '/' + s.robotsTotal], ['kpi.shuttles', s.shuttlesOn, '/' + s.shuttlesTotal], ['kpi.bio', s.bioActive, ''], ['kpi.resolved', s.resolvedToday, '']];
     $('#kpis').innerHTML = k.map(([key, v, suf, alert]) => `<div class="${alert ? 'alert' : ''}"><dt>${esc(T(key))}</dt><dd>${v}${suf ? `<small>${suf}</small>` : ''}</dd></div>`).join('');
     $('#fig-bio').textContent = s.bioActive;
@@ -392,7 +393,8 @@
         if (Math.random() < .01) p.a += (Math.random() - .5);
         const x = p.x * W, y = p.y * H;
         ctx.fillStyle = '#b9b2e6'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
-        for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#6a63a8', '#8d86c9', '#4c467e', '#7a73b6'][(i + Math.floor(t / 400)) % 4]; ctx.fillRect(x - 4 + (i % 2) * 4, y - 4 + (i >> 1) * 4, 4, 4); }
+        if (window.Takeover && Takeover.active) { ctx.fillStyle = '#fff'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.fillText('CIT-' + (10000 + Math.floor(p.v * 4.9e6) % 89999), x + 10, y - 7); }
+        else for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#6a63a8', '#8d86c9', '#4c467e', '#7a73b6'][(i + Math.floor(t / 400)) % 4]; ctx.fillRect(x - 4 + (i % 2) * 4, y - 4 + (i >> 1) * 4, 4, 4); }
         ctx.strokeStyle = 'rgba(0,224,234,.95)'; ctx.lineWidth = 1; ctx.strokeRect(x - 7, y - 7, 14, 14);
       });
       // incident éventuel dans ce secteur
@@ -434,6 +436,7 @@
     $$('#cams .cam').forEach((fig, i) => {
       const inf = camInfo(camSlots[i]); const name = P(Sim.sector(inf.sector).name);
       $('.lbl', fig).textContent = `${inf.unit} · ${Sim.sector(inf.sector).short}`;
+      $('.blur', fig).textContent = window.Takeover && Takeover.active ? Takeover.camLabel() : T('cam.blur');
       $('canvas', fig).setAttribute('aria-label', `${T('cam.alt')} ${name}, ${T('cam.alt.unit')} ${inf.unit}`);
     });
   }
@@ -641,6 +644,7 @@
 
   async function send(text) {
     text = (text || '').trim(); if (!text || busy) return;
+    if (text === '2010' && window.Takeover) { input.value = ''; autosize(); Takeover.toggle(); return; }
     busy = true; input.value = ''; autosize();
     addUser(text); renderChips([]);
     history.push({ role: 'user', content: text });
@@ -670,6 +674,7 @@
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input.value); } });
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(140, input.scrollHeight) + 'px'; }
   input.addEventListener('input', autosize);
+  input.addEventListener('input', () => { if (input.value.trim() === '2010' && window.Takeover) { input.value = ''; autosize(); Takeover.toggle(); } });
 
   // moteur étendu (Claude), seulement s'il est proposé par l'hôte
   const engineWrap = $('#engine-wrap'), engine = $('#engine');
@@ -756,5 +761,11 @@
     if (n % 60 === 0) renderTicker();
   });
   Sim.on('change', () => { renderFeed(); });
+  // accès minimal pour la séquence 2010
+  window.App = {
+    get lang() { return lang; }, get locale() { return loc(); }, applyLang,
+    refresh() { renderLive(); renderTicker(); drawMap(); labelCams(); },
+    announce(text, urgent) { started = true; addBot(text, { urgent: !!urgent }); history.push({ role: 'assistant', content: text }); }
+  };
   Sim.start();
 }

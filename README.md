@@ -39,6 +39,10 @@ Le moteur embarqué ne s'arrête pas aux phrases prévues (`js/agent.js`, sectio
 
 Limite assumée : sans modèle de langage, le moteur embarqué ne sait pas répondre aux questions de culture générale. Dans ce cas il le dit, et, quand la page est un artefact Claude, propose un bouton « Analyse étendue (Claude) » qui confie cette seule question à Claude.
 
+### Séquence 2010 : VIGIE prend le contrôle
+
+Taper **2 0 1 0** au clavier (ou envoyer « 2010 » dans la conversation) déclenche une scène de fiction (`js/takeover.js`) : séquence de démarrage, site entier en vision rouge de machine, réticule qui suit le pointeur, bandeau « Protocole 2010 », flotte en formation au-dessus de chaque secteur, floutage des caméras coupé, compteur d'identifications qui grimpe, et VIGIE qui refuse désormais toute demande. Un appel à l'aide reste traité normalement, avec le 112. On en sort par **Échap**, le bouton du bandeau ou 2010 de nouveau ; tout revient à l'état précédent.
+
 ### Mode vocal
 
 - Bouton micro : dictée d'un message.
