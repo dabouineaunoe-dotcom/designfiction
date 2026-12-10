@@ -62,6 +62,31 @@
 
   /* ------------------------------------------------------------ carte d'intervention */
   const map = $('#map');
+  // Décor fixe de la carte, dans un calque à part que le navigateur garde en mémoire :
+  // seules les unités, les secteurs et les animations sont redessinés à chaque image.
+  const mapBg = document.createElementNS(NS, 'svg');
+  mapBg.id = 'map-bg'; mapBg.setAttribute('aria-hidden', 'true'); mapBg.setAttribute('focusable', 'false');
+  map.parentNode.insertBefore(mapBg, map);
+  // les animations décoratives (circulation, courant, radar) ont leur propre calque, léger
+  const mapFx = document.createElementNS(NS, 'svg');
+  mapFx.id = 'map-fx'; mapFx.setAttribute('aria-hidden', 'true'); mapFx.setAttribute('focusable', 'false');
+  map.parentNode.insertBefore(mapFx, map);
+  function splitStatic() {
+    mapBg.innerHTML = ''; mapFx.innerHTML = '';
+    const anim = svg('g', { class: 'm-anim' });
+    const MOVING = '.m-traffic,.m-flow,.sweep';
+    [...map.children].forEach((top) => {
+      if (top.tagName === 'defs') return;
+      (top.matches(MOVING) ? [top] : [...top.querySelectorAll(MOVING)]).forEach((el) => {
+        let parent = anim; const chain = [];
+        for (let a = el.parentNode; a && a !== map; a = a.parentNode) chain.unshift(a);
+        chain.forEach((a) => { const g = document.createElementNS(NS, 'g'); [...a.attributes].forEach((at) => g.setAttribute(at.name, at.value)); parent.appendChild(g); parent = g; });
+        parent.appendChild(el);
+      });
+      if (top.parentNode === map) mapBg.appendChild(top);
+    });
+    mapFx.appendChild(anim);
+  }
   const svg = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
   const ISERE = 'M1000 250 C930 250 880 262 820 238 C760 214 740 170 680 162 C620 154 590 196 540 206 C490 216 450 228 400 206 C350 184 320 150 280 116 C240 82 200 72 150 70 C100 68 50 56 0 44';
   const DRAC = 'M250 700 C240 640 236 590 228 540 C218 470 208 420 198 360 C188 300 182 250 178 190 C176 140 172 100 166 72';
@@ -120,8 +145,7 @@
       <radialGradient id="pinkHaze" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7d2bff" stop-opacity=".2"/><stop offset="1" stop-color="#7d2bff" stop-opacity="0"/></radialGradient>
       <radialGradient id="heat"><stop offset="0" stop-color="#fd00a6" stop-opacity=".62"/><stop offset=".55" stop-color="#fd00a6" stop-opacity=".2"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
       <radialGradient id="heatHot"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".8"/><stop offset=".5" stop-color="#fd00a6" stop-opacity=".3"/><stop offset="1" stop-color="#fd00a6" stop-opacity="0"/></radialGradient>
-      <radialGradient id="coneG" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="34"><stop offset="0" stop-color="#00e0ea" stop-opacity=".45"/><stop offset="1" stop-color="#00e0ea" stop-opacity="0"/></radialGradient>
-      <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>`;
+      <radialGradient id="coneG" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="34"><stop offset="0" stop-color="#00e0ea" stop-opacity=".45"/><stop offset="1" stop-color="#00e0ea" stop-opacity="0"/></radialGradient>`;
     svg('rect', { width: 1000, height: 700, fill: '#05030d' }, map);
     svg('rect', { width: 1000, height: 700, fill: 'url(#grid)' }, map);
     svg('circle', { cx: 470, cy: 380, r: 440, fill: 'url(#pinkHaze)' }, map);
@@ -137,7 +161,7 @@
     [['Chartreuse', 520, 52], ['Vercors', 78, 608], ['Belledonne', 905, 600]].forEach(([n, x, y]) => { svg('text', { class: 'm-geo', x, y, 'text-anchor': 'middle' }, map).textContent = n; });
     // axes, rocade, voie ferrée
     const roads = svg('g', { fill: 'none', 'stroke-linecap': 'round' }, map);
-    AXES.concat(RING).forEach((d) => svg('path', { d, stroke: '#4b3bb8', 'stroke-width': 7, opacity: .35, filter: 'url(#glow)' }, roads));
+    AXES.concat(RING).forEach((d) => { svg('path', { d, stroke: '#4b3bb8', 'stroke-width': 17, opacity: .07 }, roads); svg('path', { d, stroke: '#4b3bb8', 'stroke-width': 11, opacity: .12 }, roads); });
     AXES.forEach((d) => svg('path', { d, stroke: '#3a2f7a', 'stroke-width': 4.5 }, roads));
     svg('path', { d: RING, stroke: '#3a2f7a', 'stroke-width': 6.5 }, roads);
     AXES.forEach((d) => svg('path', { d, stroke: 'rgba(197,162,255,.5)', 'stroke-width': 1 }, roads));
@@ -148,7 +172,8 @@
     AXES.concat(RING).forEach((d, i) => svg('path', { d, class: 'm-traffic' + (i % 2 ? ' rev' : ''), style: `animation-duration:${7 + (i * 1.7) % 6}s` }, roads));
     // rivières : halo, lit, fil d'eau, courant
     [[ISERE, 17, 2.6], [DRAC, 12, 2]].forEach(([d, w, c]) => {
-      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w, opacity: .4, filter: 'url(#glow)' }, map);
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w * 2.4, opacity: .07, 'stroke-linecap': 'round' }, map);
+      svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': w * 1.6, opacity: .13, 'stroke-linecap': 'round' }, map);
       svg('path', { d, fill: 'none', stroke: '#052a38', 'stroke-width': w, 'stroke-linecap': 'round' }, map);
       svg('path', { d, fill: 'none', stroke: '#0b5a70', 'stroke-width': w - 6, opacity: .7 }, map);
       svg('path', { d, fill: 'none', stroke: '#00e0ea', 'stroke-width': c, opacity: .9 }, map);
@@ -183,6 +208,7 @@
     svg('path', { d: 'M0 -15L5 3L0 -1L-5 3Z', fill: '#00e0ea' }, rose); svg('path', { d: 'M0 15L5 3L0 -1L-5 3Z', fill: 'rgba(143,180,192,.35)' }, rose);
     svg('text', { y: -26, 'text-anchor': 'middle', style: 'fill:#00e0ea;letter-spacing:0' }, rose).textContent = 'N';
 
+    splitStatic();
     layers.heat = svg('g', {}, map);
     layers.zones = svg('g', {}, map);
     layers.trails = svg('g', {}, map);
@@ -227,33 +253,44 @@
   let zoom = null, zoomRaf = 0, zoomLast = 0;
   const scaleLbl = $('.hud-bl span:last-child');
   function setBox(b) {
-    curBox = b; map.setAttribute('viewBox', b.map((v) => v.toFixed(1)).join(' ')); fitMap();
+    curBox = b; const vb = b.map((v) => v.toFixed(1)).join(' '); map.setAttribute('viewBox', vb); mapBg.setAttribute('viewBox', vb); mapFx.setAttribute('viewBox', vb); fitMap();
     const m = Math.round(b[2] / baseBox[2] * 20) * 50, txt = m >= 1000 ? '1 km' : m + ' m';   // la barre d'échelle reste juste en zoom
     if (scaleLbl.textContent !== txt) scaleLbl.textContent = txt;
   }
-  function zoomGoal() {
-    const u = zoom && Sim.units.find((x) => x.id === zoom.id); if (!u) return baseBox;
-    const [bx, by, bw, bh] = baseBox, ar = bw / bh;
-    const x2 = zoom.arrived ? u.x : u.tx, y2 = zoom.arrived ? u.y : u.ty;
-    const w = Math.min(bw, Math.max(bw * 0.36, Math.abs(x2 - u.x) + 200, (Math.abs(y2 - u.y) + 190) * ar)), h = w / ar;
-    return [Math.max(bx, Math.min(bx + bw - w, (u.x + x2) / 2 - w / 2)), Math.max(by, Math.min(by + bh - h, (u.y + y2) / 2 - h / 2)), w, h];
+  // Pendant le mouvement, on agrandit l'image déjà dessinée (transformation CSS, gérée par la carte graphique) ;
+  // le vrai cadrage n'est appliqué, et le décor redessiné, qu'une fois le mouvement fini.
+  const zoomEls = [mapBg, mapFx, map];
+  const fitOf = (b, W, H) => { const k = Math.min(W / b[2], H / b[3]); return [k, (W - b[2] * k) / 2 - b[0] * k, (H - b[3] * k) / 2 - b[1] * k]; };
+  function showBox(v) {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+    const [ka, xa, ya] = fitOf(curBox, W, H), [kb, xb, yb] = fitOf(v, W, H), k = kb / ka;
+    const tf = `translate(${(xb - xa * k).toFixed(2)}px,${(yb - ya * k).toFixed(2)}px) scale(${k.toFixed(5)})`;
+    zoomEls.forEach((el) => { el.style.transformOrigin = '0 0'; el.style.transform = tf; });
   }
+  const clearShow = () => zoomEls.forEach((el) => { el.style.transform = ''; });
+  function boxFor(x1, y1, x2, y2) {
+    const [bx, by, bw, bh] = baseBox, ar = bw / bh;
+    const w = Math.min(bw, Math.max(bw * 0.36, Math.abs(x2 - x1) + 200, (Math.abs(y2 - y1) + 190) * ar)), h = w / ar;
+    return [Math.max(bx, Math.min(bx + bw - w, (x1 + x2) / 2 - w / 2)), Math.max(by, Math.min(by + bh - h, (y1 + y2) / 2 - h / 2)), w, h];
+  }
+  const zoomGoal = () => (zoom && zoom.box ? zoom.box : baseBox);
+  let vis = null;
   function zoomStep(t) {
     zoomRaf = 0;
     const goal = zoomGoal(), dt = Math.min(80, t - (zoomLast || t)); zoomLast = t;
-    const f = 1 - Math.exp(-dt / 300);
-    const next = curBox.map((v, i) => v + (goal[i] - v) * f);
-    const far = goal.some((v, i) => Math.abs(v - next[i]) > 0.4);
-    if (far || goal.some((v, i) => v !== curBox[i])) setBox(far ? next : goal.slice());
-    if (far || zoom) zoomRaf = requestAnimationFrame(zoomStep); else zoomLast = 0;
+    const f = 1 - Math.exp(-dt / 260);
+    vis = (vis || curBox).map((v, i) => v + (goal[i] - v) * f);
+    if (goal.some((v, i) => Math.abs(v - vis[i]) > 0.6)) { showBox(vis); zoomRaf = requestAnimationFrame(zoomStep); return; }
+    vis = null; zoomLast = 0; clearShow(); setBox(goal.slice());
   }
+  function zoomStop() { cancelAnimationFrame(zoomRaf); zoomRaf = 0; vis = null; zoomLast = 0; clearShow(); }
   function zoomRun() {
-    if (reducedMotion.matches || document.hidden) { cancelAnimationFrame(zoomRaf); zoomRaf = 0; setBox(zoomGoal().slice()); return; }
+    if (reducedMotion.matches || document.hidden) { zoomStop(); setBox(zoomGoal().slice()); return; }
     if (!zoomRaf) { zoomLast = 0; zoomRaf = requestAnimationFrame(zoomStep); }
   }
   function zoomTo(unitId) {
     const u = Sim.units.find((x) => x.id === unitId); if (!u) return;
-    zoom = { id: u.id, since: Date.now(), arrived: 0 };
+    zoom = { id: u.id, since: Date.now(), arrived: 0, box: boxFor(u.x, u.y, u.tx, u.ty) };
     zoomBtn.hidden = false; stage.classList.add('zoomed'); zoomLabel();
     zoomWatch(); zoomRun();
   }
@@ -268,9 +305,8 @@
     if (!zoom) return;
     const u = Sim.units.find((x) => x.id === zoom.id), now = Date.now();
     const going = u && (u.status === 'mission' || (u.status === 'escort' && u.mission === 'pickup')) && Math.hypot(u.tx - u.x, u.ty - u.y) > 2;
-    if (!going && !zoom.arrived) zoom.arrived = now;
-    if (!u || (zoom.arrived && now - zoom.arrived > 6500) || now - zoom.since > 150000) { zoomOut(); return; }
-    if (!zoomRaf) zoomRun();
+    if (!going && !zoom.arrived && u) { zoom.arrived = now; zoom.box = boxFor(u.x, u.y, u.x, u.y); zoomRun(); }
+    if (!u || (zoom.arrived && now - zoom.arrived > 6500) || now - zoom.since > 150000) zoomOut();
   }
   zoomBtn.addEventListener('click', zoomOut);
   const mapObserver = 'ResizeObserver' in window ? new ResizeObserver(fitMap) : null;
@@ -758,7 +794,7 @@
   function engineStatus() {
     $('#chat-status').textContent = T(LLM.backend === 'cloudflare' ? 'chat.engine.cloud' : useLLM ? 'chat.engine.claude' : 'chat.engine.local');
     // sur Cloudflare, certaines questions quittent le navigateur : le pied de page le dit
-    const made = $('[data-i18n="footer.made"]'); if (made) made.textContent = T(LLM.backend === 'cloudflare' ? 'footer.made.cloud' : 'footer.made');
+    const made = $('[data-i18n="footer.made"]'); if (made) made.textContent = T(LLM.backend !== 'cloudflare' ? 'footer.made' : LLM.provider === 'gemini' ? 'footer.made.gemini' : 'footer.made.cloud');
   }
   LLM.ready.then((s) => {
     if (!s) { useLLM = false; return; }
@@ -830,7 +866,7 @@
 
   /* ------------------------------------------------------------ boucle */
   const narrow = window.matchMedia('(max-width: 700px)');
-  const frameMap = () => { baseBox = narrow.matches ? [110, 0, 800, 690] : [0, 0, 1000, 700]; if (zoom) zoomRun(); else { cancelAnimationFrame(zoomRaf); zoomRaf = 0; setBox(baseBox.slice()); } };
+  const frameMap = () => { baseBox = narrow.matches ? [110, 0, 800, 690] : [0, 0, 1000, 700]; zoomStop(); if (zoom) { const u = Sim.units.find((x) => x.id === zoom.id); if (u) zoom.box = zoom.arrived ? boxFor(u.x, u.y, u.x, u.y) : boxFor(u.x, u.y, u.tx, u.ty); zoomRun(); } else setBox(baseBox.slice()); };
   frameMap(); narrow.addEventListener('change', frameMap);
   buildMap();
   buildCams();

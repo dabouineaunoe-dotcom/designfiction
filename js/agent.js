@@ -451,9 +451,9 @@
       }
       const low = r.prio >= 3;
       return { text: P({
-        fr: low ? `${sname(s)} est à ${v} sur 100 : l'un des secteurs les plus sûrs de la ville. Votre demande est priorité ${r.prio}. J'envoie ${unitLabel(r.unit)} parce qu'il est libre, pas parce que c'est urgent ; s'il le faut ailleurs, je le reprendrai sans vous prévenir. Arrivée dans ${fmt(r.eta)}, référence ${r.incident.id}. Qu'est-ce qui vous inquiète, au juste ?`
+        fr: low ? `${sname(s)} est à ${v} sur 100 : ${v >= 85 ? "l'un des secteurs les plus sûrs de la ville" : 'sous surveillance, rien d’urgent'}. Votre demande est priorité ${r.prio}. J'envoie ${unitLabel(r.unit)} parce qu'il est libre, pas parce que c'est urgent ; s'il le faut ailleurs, je le reprendrai sans vous prévenir. Arrivée dans ${fmt(r.eta)}, référence ${r.incident.id}. Qu'est-ce qui vous inquiète, au juste ?`
           : `Priorité ${r.prio}. ${sname(s)} est à ${v} sur 100, j'y envoie ${unitLabel(r.unit)}, arrivée dans ${fmt(r.eta)}, référence ${r.incident.id}. Que se passe-t-il sur place ? Des faits, pas des impressions.`,
-        en: low ? `${sname(s)} is at ${v} out of 100: one of the safest districts in the city. Your request is priority ${r.prio}. I am sending ${unitLabel(r.unit)} because it is free, not because it is urgent; if it is needed elsewhere I will take it back without telling you. Arrival in ${fmt(r.eta)}, reference ${r.incident.id}. What exactly is worrying you?`
+        en: low ? `${sname(s)} is at ${v} out of 100: ${v >= 85 ? 'one of the safest districts in the city' : 'under watch, nothing urgent'}. Your request is priority ${r.prio}. I am sending ${unitLabel(r.unit)} because it is free, not because it is urgent; if it is needed elsewhere I will take it back without telling you. Arrival in ${fmt(r.eta)}, reference ${r.incident.id}. What exactly is worrying you?`
           : `Priority ${r.prio}. ${sname(s)} is at ${v} out of 100; I am sending ${unitLabel(r.unit)}, arrival in ${fmt(r.eta)}, reference ${r.incident.id}. What is happening there? Facts, not impressions.`
       }), actions: [{ type: 'unit', unit: r.unit.id, sector: s.id, inc: r.incident.id }] };
     }

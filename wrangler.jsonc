@@ -7,5 +7,8 @@
   "assets": { "directory": ".", "binding": "ASSETS" },
   // le modèle de langage, facturé sur le quota Workers AI du compte (10 000 neurons/jour offerts)
   "ai": { "binding": "AI" },
-  "vars": { "VIGIE_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }
+  // Workers AI (gratuit jusqu'à 10 000 neurons par jour). Pour passer à Google Gemini (payant, environ 1 $ les 1 000 questions) :
+  //   npx wrangler secret put GEMINI_API_KEY      puis éventuellement changer GEMINI_MODEL ci-dessous.
+  // Sans clé Gemini, ou si Gemini échoue, le Worker utilise Workers AI.
+  "vars": { "VIGIE_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "GEMINI_MODEL": "gemini-3.1-flash-lite" }
 }

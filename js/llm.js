@@ -6,7 +6,7 @@
    Ailleurs (fichier local, hébergement statique simple), seul le moteur embarqué tourne. */
 (function () {
   'use strict';
-  let sample = null, backend = null;
+  let sample = null, backend = null, provider = null;
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
   const ready = (async () => {
     try {
@@ -16,7 +16,7 @@
       if (!/^https?:$/.test(location.protocol)) return null;
       const r = await withTimeout(fetch('/api/vigie', { headers: { accept: 'application/json' } }), 4000);
       const j = r.ok ? await r.json() : null;
-      if (j && j.ok) { backend = 'cloudflare'; return backend; }
+      if (j && j.ok) { backend = 'cloudflare'; provider = j.provider || 'workers-ai'; return backend; }
     } catch (e) { /* pas de Worker */ }
     return null;
   })();
@@ -26,7 +26,8 @@
   function stateDigest() {
     const s = Sim.summary();
     const act = Sim.incidents.filter((i) => i.status !== 'resolved').map((i) => `${i.id} | P${i.prio} | ${i.type} | secteur ${i.sector} | gravité ${i.sev} | ${i.status === 'new' ? 'en attente' : i.status}${i.unitId ? ' | unité ' + i.unitId : ''}${i.status === 'assigned' ? ' | ETA ' + i.eta + ' s' : ''}`).join('\n');
-    const iss = Sim.SECTORS.map((x) => `${x.id} ${Sim.safety(x.id)}`).join(', ');
+    const word = (v) => (v >= 85 ? 'sûr' : v >= 65 ? 'sous surveillance' : 'vigilance renforcée');
+    const iss = Sim.SECTORS.map((x) => `${x.id} (${x.name.fr}) ${Sim.safety(x.id)} = ${word(Sim.safety(x.id))}`).join(' ; ');
     return `Indices de sûreté (ISS) : ${iss}. Vigilance ${s.vigilance.level}/4, secteur le plus exposé : ${s.vigilance.worst}.\nÉtat en direct (${new Date().toLocaleTimeString('fr-FR')}) : ${s.active} interventions ouvertes (${s.critical} gravité 3) ; drones en vol ${s.dronesAir}/12 dont ${s.dronesMission} en mission ; robots ${s.robotsOut}/6 ; navettes ${s.shuttlesOn}/8 dont ${s.shuttlesEscort} en retour accompagné ; délai moyen ${s.avgResp} s ; closes aujourd'hui ${s.resolvedToday} ; identifications biométriques actives ${s.bioActive}.\nInterventions ouvertes :\n${act || 'aucune'}`;
   }
 
@@ -95,5 +96,5 @@ Priorités : chaque intervention a une priorité de 1 à 4, calculée sur sa gra
     return { text: (res && res.text || '').trim(), actions, chips: [] };
   }
 
-  window.LLM = { ready, reply, get available() { return !!backend; }, get backend() { return backend; } };
+  window.LLM = { ready, reply, get available() { return !!backend; }, get backend() { return backend; }, get provider() { return provider; } };
 })();

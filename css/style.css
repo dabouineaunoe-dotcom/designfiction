@@ -45,7 +45,7 @@ button,input,textarea{font:inherit;color:inherit}
 .icon[aria-pressed=true]{color:var(--yel);border-color:var(--yel);box-shadow:var(--g-yl)}
 
 /* en-tête */
-.top{position:sticky;top:0;z-index:30;background:rgba(7,5,18,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;background:rgba(7,5,18,.95);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:20px;max-width:1240px;margin:auto;padding:10px max(5vw,16px)}
 @media(min-width:1340px){.top-in{padding-inline:0}}
 .brand{display:flex;flex-direction:column;text-decoration:none;gap:1px;min-height:44px;justify-content:center}
@@ -116,8 +116,12 @@ button,input,textarea{font:inherit;color:inherit}
 /* carte d'intervention */
 .map-wrap{border:1px solid var(--line);background:#05030d;position:relative;box-shadow:0 0 0 1px rgba(0,224,234,.06),0 0 40px -10px rgba(0,224,234,.35)}
 .map-stage{position:relative;overflow:hidden}
-#map{display:block;width:100%;height:auto;aspect-ratio:10/7;touch-action:manipulation;user-select:none}
-.map-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(3,2,12,.75) 100%),repeating-linear-gradient(rgba(0,224,234,.035) 0 1px,transparent 1px 4px)}
+#map-bg,#map-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+#map-bg .m-light{animation:none}
+/* console plein écran : la page derrière n'est plus dessinée */
+html.console-open main,html.console-open .top,html.console-open .foot,html.console-open .launcher{visibility:hidden}
+#map{position:relative;z-index:1;display:block;width:100%;height:auto;aspect-ratio:10/7;touch-action:manipulation;user-select:none}
+.map-stage::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(3,2,12,.75) 100%),repeating-linear-gradient(rgba(0,224,234,.035) 0 1px,transparent 1px 4px)}
 .corner{position:absolute;width:22px;height:22px;border:2px solid var(--cy);pointer-events:none;z-index:2;filter:drop-shadow(0 0 6px rgba(0,224,234,.8))}
 .corner.c1{left:8px;top:8px;border-right:0;border-bottom:0}.corner.c2{right:8px;top:8px;border-left:0;border-bottom:0}.corner.c3{left:8px;bottom:8px;border-right:0;border-top:0}.corner.c4{right:8px;bottom:8px;border-left:0;border-top:0;border-color:var(--pink);filter:drop-shadow(0 0 6px rgba(253,0,166,.8))}
 .hud{position:absolute;z-index:2;font:400 11.5px/1.5 var(--f-m);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);pointer-events:none}
