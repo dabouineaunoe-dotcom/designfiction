@@ -130,7 +130,7 @@
   }
   if (synth) { synth.getVoices(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => synth.getVoices(); }
 
-  const UNITS = { fr: ['minutes', 'secondes'], en: ['minutes', 'seconds'], es: ['minutos', 'segundos'] };
+  const UNITS = { fr: ['minutes', 'secondes'], en: ['minutes', 'seconds'] };
   const sayUnits = (t, locale) => {
     const l = locale.slice(0, 2);
     if (l === 'ar') return t.replace(/(\d+)\s+د(?=\s|$|[.,،])/g, '$1 دقيقة').replace(/(\d+)\s+ث(?=\s|$|[.,،])/g, '$1 ثانية');

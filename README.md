@@ -25,8 +25,9 @@ Style néon cyberpunk : fond nuit violette, cyan pour l'IA et les drones, rose p
 
 Deux moteurs :
 
-1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français, l'anglais et l'espagnol (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur, état d'une unité (« Que fait M-04 ? ») ou d'une intervention par sa référence. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
-2. **Moteur étendu** (`js/llm.js`), facultatif : quand la page est ouverte comme artefact Claude, une case « Claude » apparaît dans l'en-tête de la conversation. VIGIE répond alors avec Claude, avec le même cadre et des outils qui agissent sur la même simulation. En cas d'échec, le moteur embarqué prend le relais.
+1. **Moteur embarqué** (`js/agent.js`), toujours disponible, sans appel réseau, donc **sans limite de tokens ni coût**. Il comprend le français et l'anglais (détection automatique de la langue du message), repère l'intention, le secteur, le type d'incident et le type d'unité, garde le fil de la conversation (« Envoie un robot » → « Dans quel secteur ? » → « Campus ») et **agit sur la simulation** : envoi d'une unité, signalement avec référence `GRE-36-xxxx`, navette de retour accompagné, vue caméra, point de situation par secteur, état d'une unité (« Que fait M-04 ? ») ou d'une intervention par sa référence. Il refuse ce qu'un tel système doit refuser (identifier ou suivre quelqu'un à la demande d'un particulier) et répond aux critiques (surveillance de masse, erreurs, contrôle humain).
+2. **IA générative sur Cloudflare** (`worker/index.js` + `js/llm.js`) : une fois le site déployé sur Cloudflare Workers, le moteur embarqué répond d'abord à tout ce qu'il comprend (envois d'unités, signalements, état des secteurs, questions sur le site), et seuls les messages qu'il ne sait pas traiter partent au Worker `/api/vigie`, qui interroge un modèle de Workers AI avec le personnage de VIGIE. Le prompt système reste côté serveur ; la page n'envoie que les derniers échanges et l'état de la simulation. Le modèle peut demander une action (`[[ACTION:drone:gare]]`), que la page exécute sur la carte. Si le quota est épuisé ou le réseau coupé, le moteur embarqué répond.
+3. **Moteur Claude** (`js/llm.js`), facultatif : quand la page est ouverte comme artefact Claude, une case « Claude » apparaît dans l'en-tête de la conversation. VIGIE répond alors avec Claude, avec le même cadre et des outils qui agissent sur la même simulation. En cas d'échec, le moteur embarqué prend le relais.
 
 ### Comprendre ce qui n'est pas dit clairement
 
@@ -57,7 +58,11 @@ La reconnaissance utilise la Web Speech API du navigateur (Chrome, Edge, Safari)
 
 ### Coût
 
-Le moteur embarqué et la voix du navigateur ne font aucun appel à un service d'IA : pas de clé, pas de quota, pas de facture. Seule la case « Claude » (visible uniquement dans un artefact Claude) fait appel à Claude, sur le compte de la personne qui regarde la page ; elle est décochée par défaut.
+Le moteur embarqué et la voix du navigateur ne font aucun appel à un service d'IA : pas de clé, pas de quota, pas de facture.
+
+Sur Cloudflare, Workers AI offre 10 000 « neurons » par jour sur l'offre gratuite (remis à zéro à 0 h UTC). Avec le modèle par défaut (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`), un échange coûte de l'ordre de 100 à 150 neurons, soit quelques dizaines de questions « hors programme » par jour pour l'ensemble des visiteurs. Au-delà, sur l'offre gratuite, les appels échouent sans rien facturer et le moteur embarqué répond. Sur l'offre payante, le surplus est facturé 0,011 $ les 1 000 neurons. Le Worker limite chaque visiteur (12 messages par minute, 80 par heure) et refuse les appels venus d'autres sites. Pour un modèle moins cher, changer `VIGIE_MODEL` dans `wrangler.jsonc` (par exemple `@cf/mistralai/mistral-small-3.1-24b-instruct`).
+
+La case « Claude » (visible uniquement dans un artefact Claude) fait appel à Claude, sur le compte de la personne qui regarde la page ; elle est décochée par défaut.
 
 ## Lancer le site
 
@@ -67,17 +72,35 @@ Aucune dépendance, aucune compilation. Servir le dossier en HTTP (le micro exig
 python3 -m http.server 8000
 ```
 
-puis ouvrir <http://localhost:8000>. Pour le publier, GitHub Pages sur la branche suffit.
+puis ouvrir <http://localhost:8000>. En local, seul le moteur embarqué répond.
+
+## Déployer sur Cloudflare (site + IA générative)
+
+Le dépôt contient tout ce qu'il faut : `wrangler.jsonc` (le site statique à la racine, le Worker `worker/index.js`, la liaison Workers AI `AI`) et `.assetsignore` (les fichiers à ne pas servir).
+
+Depuis le tableau de bord : **Workers & Pages → Créer → Importer un dépôt**, choisir `designfiction` et la branche, laisser la commande de déploiement `npx wrangler deploy`. Le site sort sur `https://vigie-grenoble.<compte>.workers.dev` ; un domaine personnalisé s'ajoute dans **Paramètres → Domaines et routes**.
+
+En ligne de commande, depuis le dossier :
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```
+
+Pour tester l'IA en local : `npx wrangler dev` (les appels à Workers AI passent par le compte et comptent dans le quota).
 
 ## Structure
 
 ```
 index.html          page, illustration d'ouverture
 css/style.css       mise en forme, responsive (téléphone → grand écran)
-js/i18n.js          textes FR / EN / ES, articles, fiches, tableau des droits
+js/i18n.js          textes FR / EN, articles, fiches, tableau des droits
+js/drift.js         la dérive : charte versionnée, phrases ajoutées, répliques de VIGIE
 js/sim.js           simulation de la ville : unités, incidents, délais
 js/agent.js         moteur conversationnel embarqué de VIGIE
-js/llm.js           moteur étendu facultatif (Claude, dans un artefact)
+js/llm.js           IA générative : Worker Cloudflare ou Claude (artefact)
+worker/index.js     Worker Cloudflare : sert le site et /api/vigie (Workers AI)
+wrangler.jsonc      configuration du déploiement Cloudflare
 js/voice.js         reconnaissance et synthèse vocales
 js/app.js           carte, caméras, contenus, conversation, mode vocal
 assets/img/*.svg    illustrations
@@ -85,8 +108,8 @@ assets/img/*.svg    illustrations
 
 ## Langues
 
-Français, anglais, espagnol, arabe (de droite à gauche, police Noto Kufi Arabic, chiffres occidentaux) et turc. VIGIE détecte la langue de chaque message, quelle que soit celle de l'interface, et répond dans cette langue ; la dictée et la voix suivent la langue choisie.
+Français et anglais. VIGIE détecte la langue de chaque message, quelle que soit celle de l'interface, et répond dans cette langue ; la dictée et la voix suivent la langue choisie.
 
 ## Ajouter une langue
 
-Ajouter la clé dans `I18N.langs` et `I18N.locale` (et `I18N.rtl` si elle s'écrit de droite à gauche), traduire `I18N.ui`, puis ajouter la clé de la langue à chaque objet `{ fr, en, es, ar, tr }` des contenus et des réponses (`js/i18n.js`, `js/agent.js`, `js/sim.js`, `js/app.js`). Pour que VIGIE comprenne la langue, ajouter ses mots-clés dans les tables `KWI`, `KWTYPE` et `KWAND` de `js/agent.js` et des alias de quartiers dans `js/sim.js`.
+Ajouter la clé dans `I18N.langs` et `I18N.locale`, traduire `I18N.ui`, puis ajouter la clé de la langue à chaque objet `{ fr, en }` des contenus et des réponses (`js/i18n.js`, `js/drift.js`, `js/agent.js`, `js/sim.js`, `js/app.js`, `js/takeover.js`), et ses mots courants dans `STOP` (`js/agent.js`) pour la détection.

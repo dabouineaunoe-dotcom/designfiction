@@ -6,7 +6,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NS = 'http://www.w3.org/2000/svg';
 
-  let lang = store.get('vigie.lang') || 'fr';
+  let lang = I.langs.includes(store.get('vigie.lang')) ? store.get('vigie.lang') : 'fr';
   if (!I.langs.includes(lang)) lang = 'fr';
   const T = (k) => I.ui[lang][k] ?? I.ui.fr[k] ?? k;
   const P = (o) => (o && typeof o === 'object' ? o[lang] ?? o.fr : o);
@@ -14,7 +14,7 @@
   const locFmt = () => I.locale[lang] + '-u-nu-latn'; // chiffres occidentaux partout, arabe compris
   const now36 = () => { const d = new Date(); d.setFullYear(2036); return d; };
   const hm = (d) => { const x = new Date(d); x.setFullYear(2036); return x.toLocaleTimeString(locFmt(), { hour: '2-digit', minute: '2-digit' }); };
-  const DUR = { ar: ['د', 'ث'], tr: ['dk', 'sn'] };
+  const DUR = { };
   const fmtDur = (sec) => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60, u = DUR[lang] || ['min', 's']; return m ? `${m} ${u[0]} ${String(s).padStart(2, '0')}` : `${s} ${u[1]}`; };
 
   /* ------------------------------------------------------------ langue */
@@ -27,7 +27,7 @@
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.dataset.i18nPh); });
     $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
     renderFleet(); renderNews(); renderRights(); renderSectorLabels(); renderLive(); renderTicker(); renderChips(lastChips || I.ui[lang].chips);
-    $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local');
+    engineStatus();
     if (window.Takeover) Takeover.relabel();
     zoomLabel();
   }
@@ -54,9 +54,9 @@
 
   function renderTicker() {
     const items = Sim.incidents.slice(0, 8).map((i) => `<span class="${i.sev === 3 ? 'sev3' : ''}">${hm(i.t)} · <b>${esc(P(I.types[i.type]))}</b> · ${esc(P(Sim.sector(i.sector).name))} · ${esc(T('st.' + i.status))}</span>`);
-    items.splice(3, 0, `<span>${esc(P({ fr: 'Retour accompagné en navette : de 21 h à 5 h, gratuit, sur demande à VIGIE', en: 'Escorted shuttle ride: 9 pm to 5 am, free, on request to VIGIE', es: 'Regreso acompañado en lanzadera: de 21 h a 5 h, gratis, pidiéndolo a VIGIE', ar: 'العودة المرافَقة بالحافلة: من الساعة 21 إلى 5، مجانًا، عند الطلب من VIGIE', tr: 'Mekikle refakatli dönüş: 21.00–05.00 arası, ücretsiz, VIGIE\'den talep edin' }))}</span>`);
+    items.splice(3, 0, `<span>${esc(P({ fr: 'Retour accompagné en navette : de 21 h à 5 h, gratuit, sur demande à VIGIE', en: 'Escorted shuttle ride: 9 pm to 5 am, free, on request to VIGIE' }))}</span>`);
     (I.drift ? I.drift.ticker : []).forEach((t, k) => items.splice(k ? items.length : 6, 0, `<span class="tick-note">${esc(P(t))}</span>`));
-    items.push(`<span>${esc(P({ fr: 'Prochaine séance publique du Conseil citoyen de la vigilance : 15 janvier 2037', en: 'Next public session of the Citizens’ Vigilance Council: 15 January 2037', es: 'Próxima sesión pública del Consejo ciudadano de vigilancia: 15 de enero de 2037', ar: 'الجلسة العلنية المقبلة لمجلس اليقظة المواطني: 15 يناير 2037', tr: 'Vatandaş Gözetim Konseyi\'nin bir sonraki halka açık oturumu: 15 Ocak 2037' }))}</span>`);
+    items.push(`<span>${esc(P({ fr: 'Prochaine séance publique du Conseil citoyen de la vigilance : 15 janvier 2037', en: 'Next public session of the Citizens’ Vigilance Council: 15 January 2037' }))}</span>`);
     $('#ticker').innerHTML = items.join('');
   }
 
@@ -386,7 +386,7 @@
   }
   card.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.a === 'ask' && sel) { const id = sel.id; openChat(); send(sel.type === 'unit' ? P({ fr: `Que fait l'unité ${id} ?`, en: `What is unit ${id} doing?`, es: `¿Qué hace la unidad ${id}?`, ar: `ماذا تفعل الوحدة ${id}؟`, tr: `${id} birimi ne yapıyor?` }) : P({ fr: `Où en est l'intervention ${id} ?`, en: `What is the status of intervention ${id}?`, es: `¿Cómo va la intervención ${id}?`, ar: `ما وضع التدخل ${id}؟`, tr: `${id} müdahalesi ne durumda?` })); }
+    if (b.dataset.a === 'ask' && sel) { const id = sel.id; openChat(); send(sel.type === 'unit' ? P({ fr: `Que fait l'unité ${id} ?`, en: `What is unit ${id} doing?` }) : P({ fr: `Où en est l'intervention ${id} ?`, en: `What is the status of intervention ${id}?` })); }
     else select();
   });
   function highlight(unitId, sectorId) {
@@ -503,13 +503,13 @@
   }
   $('#fleet').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) { openChat(); send(b.dataset.q); } });
   const NEWS_Q = {
-    martinet: { fr: 'Combien de drones sont en vol en ce moment ?', en: 'How many drones are flying right now?', es: '¿Cuántos drones están volando ahora?', ar: 'كم مسيّرة في الجو الآن؟', tr: 'Şu anda kaç dron uçuşta?' },
-    nava: { fr: 'Comment fonctionne le retour accompagné en navette ?', en: 'How does the escorted shuttle ride work?', es: '¿Cómo funciona el regreso acompañado en lanzadera?', ar: 'كيف تعمل العودة المرافَقة بالحافلة؟', tr: 'Mekikle refakatli dönüş nasıl işliyor?' },
-    cairn: { fr: 'Que font les robots Cairn ?', en: 'What do the Cairn robots do?', es: '¿Qué hacen los robots Cairn?', ar: 'ماذا تفعل روبوتات Cairn؟', tr: 'Cairn robotları ne yapıyor?' },
-    face: { fr: 'Comment fonctionne la reconnaissance faciale ?', en: 'How does facial recognition work?', es: '¿Cómo funciona el reconocimiento facial?', ar: 'كيف يعمل التعرّف على الوجه؟', tr: 'Yüz tanıma nasıl işliyor?' },
-    conseil: { fr: 'Qui te contrôle ?', en: 'Who oversees you?', es: '¿Quién te controla?', ar: 'من يراقبك؟', tr: 'Seni kim denetliyor?' },
+    martinet: { fr: 'Combien de drones sont en vol en ce moment ?', en: 'How many drones are flying right now?' },
+    nava: { fr: 'Comment fonctionne le retour accompagné en navette ?', en: 'How does the escorted shuttle ride work?' },
+    cairn: { fr: 'Que font les robots Cairn ?', en: 'What do the Cairn robots do?' },
+    face: { fr: 'Comment fonctionne la reconnaissance faciale ?', en: 'How does facial recognition work?' },
+    conseil: { fr: 'Qui te contrôle ?', en: 'Who oversees you?' },
     reforme: I.drift ? I.drift.ask : { fr: 'Qu’est-ce qui change ?' },
-    panne: { fr: 'Est-ce que tu te trompes ?', en: 'Do you make mistakes?', es: '¿Te equivocas?', ar: 'هل تخطئين؟', tr: 'Hiç yanılır mısın?' }
+    panne: { fr: 'Est-ce que tu te trompes ?', en: 'Do you make mistakes?' }
   };
   const fmtDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(locFmt(), { day: 'numeric', month: 'long', year: 'numeric' }); };
   function renderNews() {
@@ -577,7 +577,7 @@
   }
   $$('[data-open-chat]').forEach((b) => b.addEventListener('click', openChat));
   $$('[data-open-voice]').forEach((b) => b.addEventListener('click', () => { openChat(); startVoiceMode(true); }));
-  $$('[data-ask="report"]').forEach((b) => b.addEventListener('click', () => { openChat(); send(P({ fr: 'Je veux signaler un incident', en: 'I want to report an incident', es: 'Quiero avisar de un incidente', ar: 'أريد الإبلاغ عن حادث', tr: 'Bir olay bildirmek istiyorum' })); }));
+  $$('[data-ask="report"]').forEach((b) => b.addEventListener('click', () => { openChat(); send(P({ fr: 'Je veux signaler un incident', en: 'I want to report an incident' })); }));
   $('#chat-close').addEventListener('click', closeChat);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !chat.hidden && !$('#article').open) closeChat(); });
   $('#chat-clear').addEventListener('click', () => { Voice.stopSpeaking(); msgs.innerHTML = ''; history = []; trackers.length = 0; Agent.reset(); const w = Agent.welcome(lang); addBot(w.text, w); });
@@ -585,7 +585,7 @@
   speakBtn.setAttribute('aria-pressed', speakOn); speakBtn.hidden = !Voice.canSpeak;
   speakBtn.addEventListener('click', () => { speakOn = !speakOn; store.set('vigie.speak', speakOn ? '1' : '0'); speakBtn.setAttribute('aria-pressed', speakOn); if (!speakOn) Voice.stopSpeaking(); });
 
-  function askSector(id) { openChat(); const n = P(Sim.sector(id).name); send(P({ fr: `Quelle est la situation à ${n} ?`, en: `What is the situation in ${n}?`, es: `¿Cuál es la situación en ${n}?`, ar: `ما الوضع في ${n}؟`, tr: `${n} bölgesinde durum ne?` })); highlight(null, id); }
+  function askSector(id) { openChat(); const n = P(Sim.sector(id).name); send(P({ fr: `Quelle est la situation à ${n} ?`, en: `What is the situation in ${n}?` })); highlight(null, id); }
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function bubble(cls, who) {
@@ -646,7 +646,7 @@
       highlight(slot.unit, a.sector);
     } else if (a.type === 'escalate') {
       // question hors du champ du moteur embarqué : l'habitant peut la confier à Claude, une fois
-      if (!LLM.available || useLLM) return;
+      if (LLM.backend !== 'claude' || useLLM) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn esc'; b.textContent = T('chat.escalate');
       b.addEventListener('click', async () => {
         if (busy) return;
@@ -730,7 +730,13 @@
         if (!r.text) r = null; else { Agent.understand(text, lang); r.lang = Agent.lang; }
       } catch (e) { r = null; if (streamed) { streamed.d.remove(); streamed = null; } }
     }
-    if (!r) { await new Promise((res) => setTimeout(res, voiceMode ? 160 : 380 + Math.min(900, text.length * 12))); r = Agent.reply(text, lang); }
+    if (!r) {
+      const local = Agent.reply(text, lang);
+      if (LLM.backend === 'cloudflare' && (local.actions || []).some((a) => a.type === 'escalate')) {
+        try { const g = await LLM.reply(history, lang, voiceMode); if (g && g.text) r = Object.assign({}, g, { lang: local.lang, chips: local.chips }); } catch (e) { /* quota épuisé ou réseau : réponse embarquée */ }
+      }
+      if (!r) { await new Promise((res) => setTimeout(res, voiceMode ? 160 : 380 + Math.min(900, text.length * 12))); r = local; }
+    }
     wait.d.remove();
     if (streamed) streamed.d.classList.remove('typing');
     addBot(r.text, r, streamed);
@@ -749,12 +755,18 @@
 
   // moteur étendu (Claude), seulement s'il est proposé par l'hôte
   const engineWrap = $('#engine-wrap'), engine = $('#engine');
+  function engineStatus() {
+    $('#chat-status').textContent = T(LLM.backend === 'cloudflare' ? 'chat.engine.cloud' : useLLM ? 'chat.engine.claude' : 'chat.engine.local');
+    // sur Cloudflare, certaines questions quittent le navigateur : le pied de page le dit
+    const made = $('[data-i18n="footer.made"]'); if (made) made.textContent = T(LLM.backend === 'cloudflare' ? 'footer.made.cloud' : 'footer.made');
+  }
   LLM.ready.then((s) => {
     if (!s) { useLLM = false; return; }
+    if (s === 'cloudflare') { useLLM = false; engineStatus(); return; }
     engineWrap.hidden = false; engine.checked = useLLM; Voice.preferHostVoice = useLLM;
-    $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local');
+    engineStatus();
   });
-  engine.addEventListener('change', () => { useLLM = engine.checked; Voice.preferHostVoice = useLLM; store.set('vigie.engine', useLLM ? 'claude' : 'local'); $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local'); });
+  engine.addEventListener('change', () => { useLLM = engine.checked; Voice.preferHostVoice = useLLM; store.set('vigie.engine', useLLM ? 'claude' : 'local'); engineStatus(); });
 
   /* ------------------------------------------------------------ dictée et mode vocal */
   const micBtn = $('#mic');

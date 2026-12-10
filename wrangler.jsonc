@@ -1,0 +1,11 @@
+// VIGIE · Grenoble 2036 — déploiement Cloudflare Workers (site statique + Workers AI)
+{
+  "name": "vigie-grenoble",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // le site lui-même : les fichiers à la racine du dépôt (voir .assetsignore)
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  // le modèle de langage, facturé sur le quota Workers AI du compte (10 000 neurons/jour offerts)
+  "ai": { "binding": "AI" },
+  "vars": { "VIGIE_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }
+}

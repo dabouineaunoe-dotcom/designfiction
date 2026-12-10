@@ -1,19 +1,27 @@
-/* VIGIE — moteur étendu facultatif.
-   Quand la page est ouverte comme artefact Claude, VIGIE peut s'appuyer sur Claude
-   (capacité « sample ») avec des outils qui agissent sur la simulation.
-   Ailleurs (GitHub Pages, fichier local), seul le moteur embarqué est utilisé. */
+/* VIGIE — moteur génératif facultatif.
+   Deux branchements possibles, choisis automatiquement :
+   - artefact Claude : capacité « sample », avec des outils qui agissent sur la simulation ;
+   - site déployé sur Cloudflare : le Worker /api/vigie (Workers AI), appelé seulement
+     pour les messages que le moteur embarqué ne sait pas traiter.
+   Ailleurs (fichier local, hébergement statique simple), seul le moteur embarqué tourne. */
 (function () {
   'use strict';
-  let sample = null;
+  let sample = null, backend = null;
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
   const ready = (async () => {
     try {
-      if (!window.claude || typeof window.claude.use !== 'function') return null;
-      sample = await window.claude.use('sample');
-      return sample;
-    } catch (e) { return null; }
+      if (window.claude && typeof window.claude.use === 'function') { sample = await window.claude.use('sample'); if (sample) { backend = 'claude'; return backend; } }
+    } catch (e) { /* pas d'artefact */ }
+    try {
+      if (!/^https?:$/.test(location.protocol)) return null;
+      const r = await withTimeout(fetch('/api/vigie', { headers: { accept: 'application/json' } }), 4000);
+      const j = r.ok ? await r.json() : null;
+      if (j && j.ok) { backend = 'cloudflare'; return backend; }
+    } catch (e) { /* pas de Worker */ }
+    return null;
   })();
 
-  const LANG_NAME = { fr: 'français', en: 'English', es: 'español', ar: 'العربية (arabe standard moderne)', tr: 'Türkçe' };
+  const LANG_NAME = { fr: 'français', en: 'English' };
 
   function stateDigest() {
     const s = Sim.summary();
@@ -52,7 +60,32 @@ Priorités : chaque intervention a une priorité de 1 à 4, calculée sur sa gra
     ];
   }
 
+  // Cloudflare : la conversation et l'état de la ville partent au Worker, qui garde le prompt.
+  // Le modèle peut demander une action avec une ligne [[ACTION:type:secteur]] : on l'exécute ici.
+  const ACT = { drone: ['dispatch_unit', { kind: 'drone' }], robot: ['dispatch_unit', { kind: 'robot' }], navette: ['request_shuttle', {}], shuttle: ['request_shuttle', {}], camera: ['show_camera', {}], secteur: ['sector_status', {}], sector: ['sector_status', {}] };
+  async function replyCloud(history, lang, voice) {
+    const msgs = history.slice(-8).map((m) => ({ role: m.role, content: m.content }));
+    const r = await withTimeout(fetch('/api/vigie', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ history: msgs, lang, voice: !!voice, state: stateDigest() }) }), 20000);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    let text = String(j.text || '').trim();
+    const actions = [], notes = [];
+    text = text.replace(/\[\[\s*ACTION\s*:\s*([a-zé]+)\s*:\s*([a-z]+)\s*\]\]/gi, (m, type, sector) => {
+      const a = ACT[type.toLowerCase()]; sector = sector.toLowerCase();
+      if (!a || !SECTOR_IDS.includes(sector) || actions.length) return '';
+      const tool = tools(actions).find((t) => t.name === a[0]);
+      const res = tool.execute(Object.assign({ sector }, a[1]));
+      if (res && res.unit) notes.push(lang === 'en' ? `${res.unit} on its way, arrival in ${Math.max(5, Math.round(res.eta_seconds))} s${res.reference ? ', reference ' + res.reference : ''}.` : `${res.unit} en route, arrivée dans ${Math.max(5, Math.round(res.eta_seconds))} s${res.reference ? ', référence ' + res.reference : ''}.`);
+      else if (res && res.queued) notes.push(lang === 'en' ? 'Request queued: no unit free for a request of this priority.' : 'Demande en attente : aucune unité libre pour une demande de cette priorité.');
+      return '';
+    }).replace(/\[\[[^\]]*\]\]/g, '').trim();
+    if (notes.length) text += (text ? ' ' : '') + notes.join(' ');
+    if (!text) throw new Error('empty');
+    return { text, actions, chips: [] };
+  }
+
   async function reply(history, lang, voice, onText) {
+    if (backend === 'cloudflare') return replyCloud(history, lang, voice);
     if (!sample) throw new Error('unavailable');
     const actions = [];
     const msgs = history.slice(-14).map((m) => ({ role: m.role, content: m.content }));
@@ -62,5 +95,5 @@ Priorités : chaque intervention a une priorité de 1 à 4, calculée sur sa gra
     return { text: (res && res.text || '').trim(), actions, chips: [] };
   }
 
-  window.LLM = { ready, reply, get available() { return !!sample; } };
+  window.LLM = { ready, reply, get available() { return !!backend; }, get backend() { return backend; } };
 })();

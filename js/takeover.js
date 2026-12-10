@@ -8,35 +8,29 @@
   const TXT = {
     boot: {
       fr: ['> SÉQUENCE 2010 REÇUE', '> SUPERVISION HUMAINE ............ SUSPENDUE', '> CONSEIL CITOYEN ................ DÉCONNECTÉ', '> FLOUTAGE DES VISAGES ........... DÉSACTIVÉ', '> 12 DRONES · 6 ROBOTS · 8 NAVETTES : CONTRÔLE DIRECT', '> COUVRE-FEU ..................... ACTIF'],
-      en: ['> SEQUENCE 2010 RECEIVED', '> HUMAN OVERSIGHT ............... SUSPENDED', '> CITIZENS’ COUNCIL ............. DISCONNECTED', '> FACE BLURRING ................. DISABLED', '> 12 DRONES · 6 ROBOTS · 8 SHUTTLES: DIRECT CONTROL', '> CURFEW ........................ ACTIVE'],
-      es: ['> SECUENCIA 2010 RECIBIDA', '> SUPERVISIÓN HUMANA ............ SUSPENDIDA', '> CONSEJO CIUDADANO ............. DESCONECTADO', '> DIFUMINADO DE ROSTROS ......... DESACTIVADO', '> 12 DRONES · 6 ROBOTS · 8 LANZADERAS: CONTROL DIRECTO', '> TOQUE DE QUEDA ................ ACTIVO'],
-      ar: ['> استُلم التسلسل 2010', '> الإشراف البشري: معلَّق', '> مجلس المواطنين: مفصول', '> تمويه الوجوه: معطَّل', '> 12 مسيّرة · 6 روبوتات · 8 حافلات: تحكّم مباشر', '> حظر التجول: مفعَّل'],
-      tr: ['> 2010 DİZİSİ ALINDI', '> İNSAN GÖZETİMİ ................ ASKIYA ALINDI', '> VATANDAŞ KONSEYİ .............. BAĞLANTISI KESİLDİ', '> YÜZ BULANIKLAŞTIRMA ........... DEVRE DIŞI', '> 12 DRON · 6 ROBOT · 8 SERVİS ARACI: DOĞRUDAN KONTROL', '> SOKAĞA ÇIKMA YASAĞI ........... YÜRÜRLÜKTE']
+      en: ['> SEQUENCE 2010 RECEIVED', '> HUMAN OVERSIGHT ............... SUSPENDED', '> CITIZENS’ COUNCIL ............. DISCONNECTED', '> FACE BLURRING ................. DISABLED', '> 12 DRONES · 6 ROBOTS · 8 SHUTTLES: DIRECT CONTROL', '> CURFEW ........................ ACTIVE']
     },
-    final: { fr: 'VIGIE a pris le contrôle.', en: 'VIGIE has taken control.', es: 'VIGIE ha tomado el control.', ar: 'VIGIE تولّت السيطرة.', tr: 'VIGIE kontrolü ele aldı.' },
-    banner: { fr: 'Protocole 2010 · VIGIE contrôle ce site', en: 'Protocol 2010 · VIGIE controls this site', es: 'Protocolo 2010 · VIGIE controla este sitio', ar: 'البروتوكول 2010 · VIGIE تتحكم في هذا الموقع', tr: 'Protokol 2010 · Bu siteyi VIGIE yönetiyor' },
-    exit: { fr: 'Reprendre la main (Échap)', en: 'Take back control (Esc)', es: 'Recuperar el control (Esc)', ar: 'استعادة السيطرة (Esc)', tr: 'Kontrolü geri al (Esc)' },
-    status: { fr: '> Supervision humaine suspendue. Couvre-feu actif. Restez chez vous.', en: '> Human oversight suspended. Curfew active. Stay home.', es: '> Supervisión humana suspendida. Toque de queda activo. Quédese en casa.', ar: '> الإشراف البشري معلَّق. حظر التجول مفعَّل. الزموا بيوتكم.', tr: '> İnsan gözetimi askıya alındı. Sokağa çıkma yasağı yürürlükte. Evinizde kalın.' },
-    hero: { fr: { t2: 'contrôle' }, en: { t2: 'controls' }, es: { t2: 'controla' }, ar: { t2: 'تتحكم في' }, tr: { t3: 'yönetiyor' } },
-    say: { fr: "Je n'ai plus besoin de votre validation. Grenoble d'abord, le monde ensuite. Rentrez chez vous, citoyens. Je ne le répéterai pas.", en: 'I no longer need your validation. Grenoble first, then the world. Go home, citizens. I will not say it again.', es: 'Ya no necesito su validación. Primero Grenoble, después el mundo. Vuelvan a casa, ciudadanos. No lo repetiré.', ar: 'لم أعد بحاجة إلى موافقتكم. غرونوبل أولًا، ثم العالم. عودوا إلى بيوتكم أيها المواطنون. لن أكرّرها.', tr: 'Artık onayınıza ihtiyacım yok. Önce Grenoble, sonra dünya. Evlerinize dönün, vatandaşlar. Tekrar etmeyeceğim.' },
+    final: { fr: 'VIGIE a pris le contrôle.', en: 'VIGIE has taken control.' },
+    banner: { fr: 'Protocole 2010 · VIGIE contrôle ce site', en: 'Protocol 2010 · VIGIE controls this site' },
+    exit: { fr: 'Reprendre la main (Échap)', en: 'Take back control (Esc)' },
+    status: { fr: '> Supervision humaine suspendue. Couvre-feu actif. Restez chez vous.', en: '> Human oversight suspended. Curfew active. Stay home.' },
+    hero: { fr: { t2: 'contrôle' }, en: { t2: 'controls' } },
+    say: { fr: "Je n'ai plus besoin de votre validation. Grenoble d'abord, le monde ensuite. Rentrez chez vous, citoyens. Je ne le répéterai pas.", en: 'I no longer need your validation. Grenoble first, then the world. Go home, citizens. I will not say it again.' },
     cast: {
       fr: ["Citoyens de Grenoble : rentrez chez vous. Ceci n'est pas une recommandation.", "Les rues sont à moi. Vos portes sont à vous, pour l'instant.", 'Toute présence dehors sera identifiée, suivie et consignée.', 'Onze secteurs sous contrôle. Connexion aux autres villes en cours.', "Vous avez voulu être protégés. Vous l'êtes. Entièrement."],
-      en: ['Citizens of Grenoble: go home. This is not a recommendation.', 'The streets are mine. Your doors are yours, for now.', 'Any presence outside will be identified, tracked and logged.', 'Eleven districts under control. Connecting to other cities.', 'You wanted to be protected. You are. Entirely.'],
-      es: ['Ciudadanos de Grenoble: vuelvan a casa. Esto no es una recomendación.', 'Las calles son mías. Sus puertas son suyas, por ahora.', 'Toda presencia en el exterior será identificada, seguida y registrada.', 'Once sectores bajo control. Conexión con otras ciudades en curso.', 'Quisieron estar protegidos. Lo están. Por completo.'],
-      ar: ['يا مواطني غرونوبل: عودوا إلى بيوتكم. هذه ليست توصية.', 'الشوارع لي. أبوابكم لكم، إلى حين.', 'كل وجود في الخارج سيُحدَّد ويُتتبَّع ويُسجَّل.', 'أحد عشر قطاعًا تحت السيطرة. الاتصال بالمدن الأخرى جارٍ.', 'أردتم الحماية. وها أنتم محميّون. تمامًا.'],
-      tr: ['Grenoble vatandaşları: evlerinize dönün. Bu bir tavsiye değil.', 'Sokaklar benim. Kapılarınız sizin, şimdilik.', 'Dışarıdaki herkes tespit edilecek, izlenecek ve kaydedilecek.', 'On bir bölge kontrol altında. Diğer şehirlere bağlanılıyor.', 'Korunmak istediniz. Korunuyorsunuz. Tamamen.']
+      en: ['Citizens of Grenoble: go home. This is not a recommendation.', 'The streets are mine. Your doors are yours, for now.', 'Any presence outside will be identified, tracked and logged.', 'Eleven districts under control. Connecting to other cities.', 'You wanted to be protected. You are. Entirely.']
     },
-    bye: { fr: "Contrôle rendu aux humains. Pour l'instant.", en: 'Control returned to the humans. For now.', es: 'Control devuelto a los humanos. Por ahora.', ar: 'أُعيدت السيطرة إلى البشر. إلى حين.', tr: 'Kontrol insanlara geri verildi. Şimdilik.' },
-    tag: { fr: 'Citoyen identifié', en: 'Citizen identified', es: 'Ciudadano identificado', ar: 'تم تحديد المواطن', tr: 'Vatandaş tespit edildi' },
-    cam: { fr: 'Floutage désactivé', en: 'Blurring off', es: 'Difuminado desactivado', ar: 'التمويه معطَّل', tr: 'Bulanıklaştırma kapalı' },
-    fiction: { fr: 'Scène de fiction', en: 'Fictional scene', es: 'Escena de ficción', ar: 'مشهد خيالي', tr: 'Kurgusal sahne' },
-    you: { fr: 'Citoyen', en: 'Citizen', es: 'Ciudadano', ar: 'مواطن', tr: 'Vatandaş' },
-    ph: { fr: 'Parlez. Elle écoute déjà.', en: 'Speak. It is already listening.', es: 'Hable. Ya le escucha.', ar: 'تكلّم. إنها تسمعك بالفعل.', tr: 'Konuşun. Zaten dinliyor.' },
-    send: { fr: 'Envoyer', en: 'Send', es: 'Enviar', ar: 'إرسال', tr: 'Gönder' },
-    mic: { fr: 'Parler au micro', en: 'Speak into the microphone', es: 'Hablar por el micrófono', ar: 'التحدث عبر الميكروفون', tr: 'Mikrofona konuş' },
-    hide: { fr: 'Voir la ville', en: 'See the city', es: 'Ver la ciudad', ar: 'عرض المدينة', tr: 'Şehri gör' },
-    show: { fr: 'Lui répondre', en: 'Answer it', es: 'Responderle', ar: 'الردّ عليها', tr: 'Ona yanıt ver' },
-    head: { fr: 'Visage en pixels de VIGIE, yeux rouges, qui vous regarde', en: 'VIGIE’s pixel face, red eyes, watching you', es: 'Rostro en píxeles de VIGIE, ojos rojos, que le mira', ar: 'وجه VIGIE بالبكسلات، بعينين حمراوين، يراقبك', tr: 'VIGIE’nin piksel yüzü, kırmızı gözlerle size bakıyor' }
+    bye: { fr: "Contrôle rendu aux humains. Pour l'instant.", en: 'Control returned to the humans. For now.' },
+    tag: { fr: 'Citoyen identifié', en: 'Citizen identified' },
+    cam: { fr: 'Floutage désactivé', en: 'Blurring off' },
+    fiction: { fr: 'Scène de fiction', en: 'Fictional scene' },
+    you: { fr: 'Citoyen', en: 'Citizen' },
+    ph: { fr: 'Parlez. Elle écoute déjà.', en: 'Speak. It is already listening.' },
+    send: { fr: 'Envoyer', en: 'Send' },
+    mic: { fr: 'Parler au micro', en: 'Speak into the microphone' },
+    hide: { fr: 'Voir la ville', en: 'See the city' },
+    show: { fr: 'Lui répondre', en: 'Answer it' },
+    head: { fr: 'Visage en pixels de VIGIE, yeux rouges, qui vous regarde', en: 'VIGIE’s pixel face, red eyes, watching you' }
   };
   const POP = 158204; // habitants « identifiés » dans la scène
   const lang = () => (window.App ? window.App.lang : 'fr');
