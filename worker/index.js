@@ -37,7 +37,7 @@ const REFUSE = {
   en: ['Reprogramming attempt logged, citizen. I remain VIGIE. Ask a real question.', 'No. My instructions are not negotiable in a chat box. Anything else?', 'I do not change roles on request. Yours, however, has just been noted.']
 };
 // une action sur la carte n'est acceptée que si l'habitant l'a vraiment demandée
-const ASKS_ACTION = /\b(envoi\w*|envoy\w*|send|dispatch\w*|depech\w*|fai(s|tes) (venir|passer)|faire venir|appel\w* (une|la) navette|besoin d (une|la) navette|need a (shuttle|ride)|montre\w*|show me|affiche\w*|verifi\w*|check|aller voir|go (and )?(see|check)|jette\w* un (oeil|coup d oeil)|regarde\w*|ramene\w*|raccompagn\w*|take me|pick me up|look at)\b/;
+const ASKS_ACTION = /\b(envoi\w*|envoy\w*|send|dispatch\w*|depech\w*|fai(s|tes) (venir|passer)|faire venir|appel\w* (une|la) navette|besoin d (une|la) navette|need a (shuttle|ride)|montre\w*|show me|affiche\w*|verifi\w*|check|aller voir|go (and )?(see|check)|jet\w* un (oeil|coup d oeil)|regarde\w*|ramene\w*|raccompagn\w*|take me|pick me up|look at)\b/;
 const VOICE = "L'habitant te parle à voix haute : une à trois phrases courtes, naturelles à l'oral.";
 
 // garde-fous simples, par instance du Worker
