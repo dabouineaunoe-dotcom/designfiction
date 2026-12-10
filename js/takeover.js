@@ -35,7 +35,7 @@
     send: { fr: 'Envoyer', en: 'Send', es: 'Enviar', ar: 'إرسال', tr: 'Gönder' },
     mic: { fr: 'Parler au micro', en: 'Speak into the microphone', es: 'Hablar por el micrófono', ar: 'التحدث عبر الميكروفون', tr: 'Mikrofona konuş' },
     hide: { fr: 'Voir la ville', en: 'See the city', es: 'Ver la ciudad', ar: 'عرض المدينة', tr: 'Şehri gör' },
-    show: { fr: 'Parler à VIGIE', en: 'Talk to VIGIE', es: 'Hablar con VIGIE', ar: 'التحدث إلى VIGIE', tr: 'VIGIE ile konuş' },
+    show: { fr: 'Lui répondre', en: 'Answer it', es: 'Responderle', ar: 'الردّ عليها', tr: 'Ona yanıt ver' },
     head: { fr: 'Visage en pixels de VIGIE, yeux rouges, qui vous regarde', en: 'VIGIE’s pixel face, red eyes, watching you', es: 'Rostro en píxeles de VIGIE, ojos rojos, que le mira', ar: 'وجه VIGIE بالبكسلات، بعينين حمراوين، يراقبك', tr: 'VIGIE’nin piksel yüzü, kırmızı gözlerle size bakıyor' }
   };
   const POP = 158204; // habitants « identifiés » dans la scène
@@ -61,6 +61,10 @@
   ];
   const ROWS = HALF.map((r) => r + r.split('').reverse().join('')), GW = 22, GH = ROWS.length;
   const COL = { 1: '#2a0000', 2: '#7c100a', 3: '#e02c1e', c: '#140000' };
+  // ordre d'apparition des cases quand la tête se forme
+  const CELLS = []; ROWS.forEach((r, y) => r.split('').forEach((ch, x) => { if (ch !== '.') CELLS.push([x, y]); }));
+  const RANK = {}; CELLS.map((c, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).forEach(([, i], rank) => { RANK[CELLS[i][0] + ',' + CELLS[i][1]] = rank; });
+  let reveal = 1;
   function drawHead(cv, t, mini) {
     const ctx = cv.getContext('2d'), c = cv.width / GW, still = reduced();
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -71,10 +75,12 @@
       const dx = y >= glitchRow && y < glitchRow + 2 ? glitchDx : 0;
       for (let x = 0; x < GW; x++) {
         const ch = ROWS[y][x]; if (ch === '.') continue;
+        if (reveal < 1 && RANK[x + ',' + y] >= reveal * CELLS.length) continue;
         let col = COL[ch];
         if (ch === 'e') {
           const cx = x < 11 ? 5 : 16, px = cx + look.x, py = 9 + look.y;
-          if (blink) col = y === 9 ? '#ff3b30' : '#2a0000';
+          if (reveal < 1) col = '#2a0000';
+          else if (blink) col = y === 9 ? '#ff3b30' : '#2a0000';
           else col = x === px && y === py ? '#ffffff' : (Math.abs(x - px) + Math.abs(y - py) === 1 ? '#ff8a80' : '#ff3b30');
         } else if (ch === 'm') {
           const lvl = talking ? 1 + Math.floor(Math.abs(Math.sin(t / 95 + x * 1.9)) * 2.99) : 1;
@@ -86,6 +92,82 @@
         ctx.fillRect(Math.round(x * c + dx), Math.round(y * c + bob), Math.ceil(c), Math.ceil(c));
       }
     }
+  }
+
+  /* --- aspiration : les pixels de la page sont happés et forment la tête ----- */
+  const PAL = [[0, 224, 234], [253, 0, 166], [250, 223, 39], [197, 162, 255], [224, 243, 244]];
+  function rgbOf(str) { const m = /rgba?\(([^)]+)\)/.exec(str || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).map(parseFloat); return v.length > 3 && v[3] < 0.35 ? null : [v[0], v[1], v[2]]; }
+  // un point de couleur tous les quelques pixels, pris sur ce qui est réellement affiché
+  function samplePage() {
+    const W = innerWidth, H = innerHeight, step = W < 700 ? 12 : 15, out = [], seen = new WeakMap(), shots = new WeakMap();
+    const pixelOf = (elm, x, y) => { // vraie couleur d'une image ou d'un canevas
+      let sh = shots.get(elm);
+      if (sh === undefined) {
+        sh = null;
+        try { const r = elm.getBoundingClientRect(), w = Math.max(1, Math.round(r.width / step)), h = Math.max(1, Math.round(r.height / step)), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(elm, 0, 0, w, h); sh = { d: g.getImageData(0, 0, w, h).data, w, h, r }; } catch (e) { sh = null; }
+        shots.set(elm, sh);
+      }
+      if (!sh) return PAL[Math.floor(Math.random() * PAL.length)];
+      const px = Math.min(sh.w - 1, Math.max(0, Math.floor((x - sh.r.left) / sh.r.width * sh.w))), py = Math.min(sh.h - 1, Math.max(0, Math.floor((y - sh.r.top) / sh.r.height * sh.h))), i = (py * sh.w + px) * 4;
+      return [sh.d[i], sh.d[i + 1], sh.d[i + 2]];
+    };
+    for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
+      const elm = document.elementFromPoint(x, y); if (!elm) continue;
+      const tag = elm.tagName.toLowerCase();
+      let col = null, content = false;
+      if (tag === 'img' || tag === 'canvas') { col = pixelOf(elm, x, y); content = true; }
+      else {
+        let k = seen.get(elm);
+        if (!k) {
+          const cs = getComputedStyle(elm);
+          if (elm instanceof SVGElement) k = { c: rgbOf(cs.fill) || rgbOf(cs.stroke), content: true };
+          else { const bg = rgbOf(cs.backgroundColor), hasText = [...elm.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); k = hasText ? { c: rgbOf(cs.color), content: true } : { c: bg, content: !!bg && bg[0] + bg[1] + bg[2] > 150 }; }
+          seen.set(elm, k);
+        }
+        col = k.c; content = k.content;
+      }
+      if (!col) col = [22, 48, 59];
+      if (!content || col[0] + col[1] + col[2] < 90) { if (Math.random() > 0.16) continue; col = [30 + Math.random() * 30, 22, 80 + Math.random() * 60]; } // le fond : quelques grains seulement
+      out.push({ x, y, c: col });
+    }
+    return out;
+  }
+  function absorb(parts, done) {
+    const cv = el('canvas', 'tk-suck'); cv.width = innerWidth; cv.height = innerHeight; root.appendChild(cv);
+    const g = cv.getContext('2d'), hr = ui.cv.getBoundingClientRect(), cell = hr.width / GW, T = 2400, t0 = performance.now();
+    const cx = hr.left + hr.width / 2, cy = hr.top + hr.height * 0.42, maxD = Math.hypot(innerWidth, innerHeight);
+    parts.forEach((q, i) => {
+      const tc = CELLS[i % CELLS.length]; q.tx = hr.left + (tc[0] + 0.5) * cell; q.ty = hr.top + (tc[1] + 0.5) * cell;
+      q.delay = 0.03 + 0.42 * (Math.hypot(q.x - cx, q.y - cy) / maxD) + Math.random() * 0.12; q.dur = 0.3 + Math.random() * 0.12;
+      q.sw = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 100);
+    });
+    const frame = (now) => {
+      if (!active || !root) return;
+      const k = Math.min(1, (now - t0) / T);
+      g.clearRect(0, 0, cv.width, cv.height);
+      let arrived = 0;
+      for (const q of parts) {
+        const u = (k - q.delay) / q.dur;
+        if (u >= 1) { arrived++; continue; }
+        if (u <= 0) { g.fillStyle = `rgb(${q.c[0] | 0},${q.c[1] | 0},${q.c[2] | 0})`; g.fillRect(q.x - 3, q.y - 3, 6, 6); continue; }
+        // trajectoire en spirale, de plus en plus rapide ; la couleur vire au rouge en approchant
+        const e = u * u * u, dx = q.tx - q.x, dy = q.ty - q.y, len = Math.hypot(dx, dy) || 1, sw = Math.sin(u * Math.PI) * q.sw * (1 - u);
+        const x = q.x + dx * e - dy / len * sw, y = q.y + dy * e + dx / len * sw, sz = 6 - 3 * u;
+        g.fillStyle = `rgb(${(q.c[0] + (255 - q.c[0]) * e) | 0},${(q.c[1] + (59 - q.c[1]) * e) | 0},${(q.c[2] + (48 - q.c[2]) * e) | 0})`;
+        g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+      }
+      reveal = Math.min(1, Math.pow(arrived / parts.length, 0.8)); // la tête se remplit à mesure que les pixels arrivent
+      if (k < 1) requestAnimationFrame(frame);
+      else { reveal = 1; if (cv.parentNode) cv.parentNode.removeChild(cv); done(); }
+    };
+    requestAnimationFrame(frame);
+  }
+  // la page entière est tirée vers la tête
+  const PULLED = ['main', '.top', '.foot'];
+  function pull(on) {
+    const hr = on && ui ? ui.cv.getBoundingClientRect() : null;
+    PULLED.forEach((sel) => { const n = document.querySelector(sel); if (!n) return; if (!on) { n.style.transformOrigin = ''; return; } const r = n.getBoundingClientRect(); n.style.transformOrigin = `${hr.left + hr.width / 2 - r.left}px ${hr.top + hr.height * 0.42 - r.top}px`; });
+    document.documentElement.classList.toggle('tk-sucking', !!on);
   }
 
   function build() {
@@ -168,9 +250,11 @@
   function start() {
     if (active) return;
     active = true;
-    const html = document.documentElement;
+    const html = document.documentElement, fast = reduced();
+    if (window.App && App.closeChat) App.closeChat();   // l'ancien chat disparaît : il ne reste que le canal de la scène
+    const parts = fast ? [] : samplePage();              // à relever avant de couvrir la page
+    html.classList.add('tk-on');
     ui = build();
-    html.classList.add('takeover', 'tk-booting');
     alarm();
     if (window.Sim && Sim.setLockdown) Sim.setLockdown(true);
     if (window.Agent && Agent.setRogue) Agent.setRogue(true);
@@ -180,17 +264,24 @@
     const loop = (t) => { if (!active) return; raf = requestAnimationFrame(loop); if (t - (loop.last || 0) < (reduced() ? 400 : 60)) return; loop.last = t; if (!ui.stage.hidden) drawHead(ui.cv, t, false); else drawHead(ui.mcv, t, true); };
     raf = requestAnimationFrame(loop);
 
-    // journal de démarrage : il reste à l'écran, la conversation s'écrit dessous
-    const bootLines = P(TXT.boot), fast = reduced();
-    bootLines.forEach((l, i) => later(() => line('b', l), fast ? 0 : 500 + i * 520));
-    const endAt = fast ? 200 : 500 + bootLines.length * 520 + 300;
-    later(() => {
-      line('fin', P(TXT.final)); html.classList.remove('tk-booting'); ui.stage.classList.add('ready');
-      heroText(true);
-      if (window.App) { App.refresh(); App.announce(P(TXT.say), true); }
-      later(() => say(P(TXT.say), true), 500);
-      if (window.matchMedia('(pointer:fine)').matches) ui.input.focus();
-    }, endAt);
+    // une fois la tête formée : vision rouge, puis le journal de démarrage, qui reste à l'écran
+    const begin = () => {
+      if (!active) return;
+      pull(false); reveal = 1;
+      html.classList.add('takeover', 'tk-booting'); ui.stage.classList.remove('forming');
+      root.appendChild(el('div', 'tk-flash'));
+      const bootLines = P(TXT.boot);
+      bootLines.forEach((l, i) => later(() => line('b', l), fast ? 0 : 350 + i * 480));
+      later(() => {
+        line('fin', P(TXT.final)); html.classList.remove('tk-booting'); ui.stage.classList.add('ready');
+        heroText(true);
+        if (window.App) { App.refresh(); App.announce(P(TXT.say), true); }
+        later(() => say(P(TXT.say), true), 500);
+        if (window.matchMedia('(pointer:fine)').matches) ui.input.focus();
+      }, fast ? 200 : 350 + bootLines.length * 480 + 300);
+    };
+    if (parts.length < 40) begin();
+    else { reveal = 0; ui.stage.classList.add('forming'); pull(true); absorb(parts, begin); }
     // elle répète ses ordres tant qu'on ne lui parle pas
     every(() => { if (Date.now() < talkUntil || Date.now() - lastInput < 14000 || ui.stage.hidden) return; const c = P(TXT.cast); say(c[castAt++ % c.length], false); lastInput = Date.now() - 3000; }, 4000);
     // compteur d'identifications : tout le monde, en quelques secondes
@@ -237,7 +328,8 @@
     timers.forEach(clearTimeout); loops.forEach(clearInterval); timers = []; loops = [];
     stopHooks.splice(0).forEach((f) => f());
     if (window.Voice) { Voice.cancelListening(); Voice.stopSpeaking(); }
-    document.documentElement.classList.remove('takeover', 'tk-booting');
+    pull(false); reveal = 1;
+    document.documentElement.classList.remove('takeover', 'tk-booting', 'tk-on');
     if (root && root.parentNode) root.parentNode.removeChild(root);
     root = null; ui = null;
     if (window.Sim && Sim.setLockdown) Sim.setLockdown(false);
@@ -259,7 +351,8 @@
   }, true);
 
   window.Takeover = {
-    get active() { return active; }, start, stop, toggle,
+    get active() { return active; }, start, stop, toggle, ask,
+    open() { if (!active || !ui) return; ui.stage.hidden = false; ui.mini.hidden = true; ui.ret.classList.remove('on'); ui.input.focus(); },
     status: () => P(TXT.status), camLabel: () => P(TXT.cam),
     relabel() {
       if (!active || !root) return;

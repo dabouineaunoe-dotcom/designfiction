@@ -199,6 +199,15 @@ button,input,textarea{font:inherit;color:inherit}
 .m-inc.sel .core{fill:#fff}
 @keyframes pulse{from{transform:scale(.5);opacity:1}to{transform:scale(2.4);opacity:0}}
 .hide-drone .k-drone,.hide-robot .k-robot,.hide-shuttle .k-shuttle,.hide-inc .m-inc{display:none}
+.map-zoom{position:absolute;z-index:3;inset-inline-start:38px;top:12px;display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 12px;border:1px solid var(--pink);background:rgba(7,5,18,.9);color:var(--pink2);font:400 11.5px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:var(--g-pk);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.map-zoom i{width:9px;height:9px;border:1px solid currentColor;border-radius:50%;position:relative;animation:blink 1s steps(1) infinite}
+.map-zoom i::after{content:"";position:absolute;inset:2px;border-radius:50%;background:currentColor}
+.map-zoom b{font-weight:400;color:#fff}
+.map-zoom .o{color:var(--cy);padding-inline-start:9px;border-inline-start:1px solid var(--line)}
+.map-zoom:hover,.map-zoom:focus-visible{background:rgba(253,0,166,.18)}
+.map-stage.zoomed .corner{border-color:var(--pink);filter:drop-shadow(0 0 6px var(--pink))}
+.map-stage.zoomed .hud-tl{opacity:0}
+@media(max-width:700px){.map-zoom{top:8px;inset-inline-start:30px;padding:3px 9px;gap:6px;font-size:11px;letter-spacing:.1em}}
 .map-card{position:absolute;right:14px;bottom:14px;z-index:3;width:min(270px,calc(100% - 28px));background:rgba(7,5,18,.94);border:1px solid var(--cy);box-shadow:var(--g-cy);padding:12px 14px;display:grid;gap:8px;clip-path:var(--cut)}
 .map-card h4{margin:0;font:700 15px var(--f-t);letter-spacing:.08em;color:var(--cy)}
 .map-card.is-inc{border-color:var(--pink);box-shadow:var(--g-pk)}.map-card.is-inc h4{color:var(--pink2)}
@@ -485,7 +494,17 @@ html.tk-booting main,html.tk-booting .chat{animation:tk-shake .4s steps(2) infin
 .tk-reticle.on{opacity:1}
 .tk-reticle svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;animation:spin 9s linear infinite}
 .tk-tag{position:absolute;left:46px;top:36px;white-space:nowrap;font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(26,0,0,.88);border:1px solid currentColor;padding:2px 8px}
-.tk-stage{position:absolute;inset:38px 0 0 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,4vw,60px);align-items:center;justify-items:center;padding:clamp(16px,4vw,56px);background:rgba(10,0,0,.94);pointer-events:auto}
+/* pendant la scène, l'ancien chat et ses boutons disparaissent : il ne reste que le canal de la tête */
+html.tk-on .launcher,html.tk-on .btn-talk,html.tk-on .hero .ctas,html.tk-on .chat{display:none!important}
+/* aspiration : la page est tirée vers la tête pendant que ses pixels s'envolent */
+html.tk-sucking main,html.tk-sucking .top,html.tk-sucking .foot{transition:transform 1.7s cubic-bezier(.7,0,.95,.45),opacity 1.5s ease-in,filter 1.5s;transform:scale(.02) rotate(16deg);opacity:0;filter:blur(1.5px) saturate(1.8)}
+.tk-suck{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tk-flash{position:absolute;inset:0;background:#ff3b30;opacity:0;pointer-events:none;animation:tk-flash .7s ease-out}
+@keyframes tk-flash{from{opacity:.8}to{opacity:0}}
+.tk-stage.forming{background:transparent}
+.tk-stage.forming .tk-term{opacity:0}
+.tk-term{transition:opacity .9s}
+.tk-stage{transition:background 1s;position:absolute;inset:38px 0 0 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,4vw,60px);align-items:center;justify-items:center;padding:clamp(16px,4vw,56px);background:rgba(10,0,0,.94);pointer-events:auto}
 .tk-head{display:grid;place-items:center;min-height:0;height:100%;width:100%}
 .tk-head canvas{image-rendering:pixelated;image-rendering:crisp-edges;height:min(70vh,100%);width:auto;max-width:100%;aspect-ratio:22/28;filter:drop-shadow(0 0 26px rgba(255,59,48,.75));animation:tk-pulse 2.4s ease-in-out infinite}
 @keyframes tk-pulse{50%{filter:drop-shadow(0 0 48px rgba(255,59,48,.95))}}

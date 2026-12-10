@@ -29,6 +29,7 @@
     renderFleet(); renderNews(); renderRights(); renderSectorLabels(); renderLive(); renderTicker(); renderChips(lastChips || I.ui[lang].chips);
     $('#chat-status').textContent = T(useLLM ? 'chat.engine.claude' : 'chat.engine.local');
     if (window.Takeover) Takeover.relabel();
+    zoomLabel();
   }
   $$('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('vigie.lang', lang); lastChips = null; applyLang(); }));
 
@@ -71,6 +72,8 @@
   const layers = {};
   const unitEls = new Map(), incEls = new Map(), trails = new Map(), plates = new Map(), heats = new Map();
   let sel = null, focusSector = null, hlUnit = null;
+  let baseBox = [0, 0, 1000, 700], curBox = baseBox.slice();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Tissu urbain : îlots générés une fois, à l'intérieur de la ville et hors des rivières.
   function cityBlocks() {
@@ -213,10 +216,62 @@
   // Taille des étiquettes et des symboles constante à l'écran, quelle que soit la largeur de la carte.
   function fitMap() {
     const r = map.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const vb = map.viewBox.baseVal, sc = Math.min(r.width / vb.width, r.height / vb.height);
-    map.style.setProperty('--k', Math.min(2.6, Math.max(1, (sc < 0.6 ? 0.84 : 0.98) / sc)).toFixed(2));
-    map.style.setProperty('--ku', Math.min(2, Math.max(1, 0.74 / sc)).toFixed(2));
+    // l'échelle de référence est celle de la vue d'ensemble ; en zoom, les symboles grossissent un peu, pas autant que la carte
+    const sc = Math.min(r.width / baseBox[2], r.height / baseBox[3]), zf = baseBox[2] / curBox[2];
+    map.style.setProperty('--k', (Math.min(2.6, Math.max(1, (sc < 0.6 ? 0.84 : 0.98) / sc)) / Math.pow(zf, 0.62)).toFixed(2));
+    map.style.setProperty('--ku', (Math.min(2, Math.max(1, 0.74 / sc)) / Math.pow(zf, 0.5)).toFixed(2));
   }
+  /* Zoom tactique : quand VIGIE envoie une unité, la carte se resserre sur elle, la suit jusqu'à l'arrivée, puis revient à la vue d'ensemble. */
+  const zoomBtn = $('#map-zoom'), stage = $('.map-stage');
+  let zoom = null, zoomRaf = 0, zoomLast = 0;
+  const scaleLbl = $('.hud-bl span:last-child');
+  function setBox(b) {
+    curBox = b; map.setAttribute('viewBox', b.map((v) => v.toFixed(1)).join(' ')); fitMap();
+    const m = Math.round(b[2] / baseBox[2] * 20) * 50, txt = m >= 1000 ? '1 km' : m + ' m';   // la barre d'échelle reste juste en zoom
+    if (scaleLbl.textContent !== txt) scaleLbl.textContent = txt;
+  }
+  function zoomGoal() {
+    const u = zoom && Sim.units.find((x) => x.id === zoom.id); if (!u) return baseBox;
+    const [bx, by, bw, bh] = baseBox, ar = bw / bh;
+    const x2 = zoom.arrived ? u.x : u.tx, y2 = zoom.arrived ? u.y : u.ty;
+    const w = Math.min(bw, Math.max(bw * 0.36, Math.abs(x2 - u.x) + 200, (Math.abs(y2 - u.y) + 190) * ar)), h = w / ar;
+    return [Math.max(bx, Math.min(bx + bw - w, (u.x + x2) / 2 - w / 2)), Math.max(by, Math.min(by + bh - h, (u.y + y2) / 2 - h / 2)), w, h];
+  }
+  function zoomStep(t) {
+    zoomRaf = 0;
+    const goal = zoomGoal(), dt = Math.min(80, t - (zoomLast || t)); zoomLast = t;
+    const f = 1 - Math.exp(-dt / 300);
+    const next = curBox.map((v, i) => v + (goal[i] - v) * f);
+    const far = goal.some((v, i) => Math.abs(v - next[i]) > 0.4);
+    if (far || goal.some((v, i) => v !== curBox[i])) setBox(far ? next : goal.slice());
+    if (far || zoom) zoomRaf = requestAnimationFrame(zoomStep); else zoomLast = 0;
+  }
+  function zoomRun() {
+    if (reducedMotion.matches || document.hidden) { cancelAnimationFrame(zoomRaf); zoomRaf = 0; setBox(zoomGoal().slice()); return; }
+    if (!zoomRaf) { zoomLast = 0; zoomRaf = requestAnimationFrame(zoomStep); }
+  }
+  function zoomTo(unitId) {
+    const u = Sim.units.find((x) => x.id === unitId); if (!u) return;
+    zoom = { id: u.id, since: Date.now(), arrived: 0 };
+    zoomBtn.hidden = false; stage.classList.add('zoomed'); zoomLabel();
+    zoomWatch(); zoomRun();
+  }
+  function zoomOut() {
+    if (!zoom && !stage.classList.contains('zoomed')) return;
+    zoom = null; zoomBtn.hidden = true; stage.classList.remove('zoomed');
+    zoomRun();
+  }
+  function zoomLabel() { if (zoom) { $('b', zoomBtn).textContent = zoom.id; $('.t', zoomBtn).textContent = T('map.follow'); $('.o', zoomBtn).textContent = T('map.overview'); } }
+  // appelé à chaque pas de simulation : l'unité est-elle arrivée, faut-il relâcher la vue ?
+  function zoomWatch() {
+    if (!zoom) return;
+    const u = Sim.units.find((x) => x.id === zoom.id), now = Date.now();
+    const going = u && (u.status === 'mission' || (u.status === 'escort' && u.mission === 'pickup')) && Math.hypot(u.tx - u.x, u.ty - u.y) > 2;
+    if (!going && !zoom.arrived) zoom.arrived = now;
+    if (!u || (zoom.arrived && now - zoom.arrived > 6500) || now - zoom.since > 150000) { zoomOut(); return; }
+    if (!zoomRaf) zoomRun();
+  }
+  zoomBtn.addEventListener('click', zoomOut);
   const mapObserver = 'ResizeObserver' in window ? new ResizeObserver(fitMap) : null;
   if (mapObserver) mapObserver.observe(map);
   function renderSectorLabels() { $$('.m-zone', map).forEach((g) => g.setAttribute('aria-label', P(Sim.sector(g.dataset.s).name))); }
@@ -274,7 +329,7 @@
       o.g.classList.toggle('off', u.status === 'charging');
       o.g.classList.toggle('busy', busy || u.status === 'onscene');
       o.g.classList.toggle('on', u.status === 'onscene');
-      o.g.classList.toggle('sel', (!!sel && sel.type === 'unit' && sel.id === u.id) || hlUnit === u.id);
+      o.g.classList.toggle('sel', (!!sel && sel.type === 'unit' && sel.id === u.id) || hlUnit === u.id || (!!zoom && zoom.id === u.id));
       // sillage
       let t = trails.get(u.id);
       if (!t) { t = { pts: [], el: svg('path', { class: `m-trail k-${u.kind}` }, layers.trails) }; trails.set(u.id, t); }
@@ -493,6 +548,7 @@
     requestAnimationFrame(fitMap);
   }
   function openChat() {
+    if (window.Takeover && Takeover.active) { Takeover.open(); return; }
     if (!chat.hidden) return;
     chat.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('console-open');
@@ -502,7 +558,7 @@
   }
   function closeChat() {
     if (chat.hidden) return;
-    stopVoice(); chat.hidden = true; launcher.setAttribute('aria-expanded', 'false');
+    stopVoice(); zoomOut(); chat.hidden = true; launcher.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('console-open');
     dockMap(false); launcher.focus();
   }
@@ -557,11 +613,12 @@
       const box = document.createElement('div'); box.className = 'track';
       box.innerHTML = `<div class="row"><span class="lbl"></span><b>${esc(u.id)}</b></div><div class="bar"><i></i></div><div class="row"><span class="st"></span><b class="eta"></b></div><button type="button">&gt; ${esc(T('chat.map'))}</button>`;
       bubble.appendChild(box);
-      $('button', box).addEventListener('click', () => highlight(u.id, a.sector));
+      $('button', box).addEventListener('click', () => { highlight(u.id, a.sector); zoomTo(u.id); });
       if (!a.quiet) watched.set(a.inc || u.id, true);
       const tr = { box, unit: u, inc: a.inc, start: Math.max(1, a.inc ? (Sim.incidents.find((i) => i.id === a.inc) || {}).eta || Sim.unitEta(u) : Sim.unitEta(u)) };
       trackers.push(tr); updateTracker(tr);
       highlight(u.id, a.sector);
+      if (!a.quiet) zoomTo(u.id);
     } else if (a.type === 'focus') {
       highlight(null, a.sector || null);
     } else if (a.type === 'camera') {
@@ -645,6 +702,7 @@
   async function send(text) {
     text = (text || '').trim(); if (!text || busy) return;
     if (text === '2010' && window.Takeover) { input.value = ''; autosize(); Takeover.toggle(); return; }
+    if (window.Takeover && Takeover.active) { Takeover.open(); Takeover.ask(text); return; }
     busy = true; input.value = ''; autosize();
     addUser(text); renderChips([]);
     history.push({ role: 'user', content: text });
@@ -747,7 +805,7 @@
 
   /* ------------------------------------------------------------ boucle */
   const narrow = window.matchMedia('(max-width: 700px)');
-  const frameMap = () => map.setAttribute('viewBox', narrow.matches ? '110 0 800 690' : '0 0 1000 700');
+  const frameMap = () => { baseBox = narrow.matches ? [110, 0, 800, 690] : [0, 0, 1000, 700]; if (zoom) zoomRun(); else { cancelAnimationFrame(zoomRaf); zoomRaf = 0; setBox(baseBox.slice()); } };
   frameMap(); narrow.addEventListener('change', frameMap);
   buildMap();
   buildCams();
@@ -755,6 +813,7 @@
   drawMap();
   let n = 0;
   Sim.on('tick', () => {
+    zoomWatch();
     drawMap();
     for (let i = trackers.length - 1; i >= 0; i--) if (updateTracker(trackers[i]) && ++trackers[i].doneTicks > 4) trackers.splice(i, 1); else trackers[i].doneTicks = trackers[i].doneTicks || 0;
     if (++n % 4 === 0) { renderLive(); labelCams(); }
@@ -763,7 +822,7 @@
   Sim.on('change', () => { renderFeed(); });
   // accès minimal pour la séquence 2010
   window.App = {
-    get lang() { return lang; }, get locale() { return loc(); }, applyLang,
+    get lang() { return lang; }, get locale() { return loc(); }, applyLang, closeChat,
     refresh() { renderLive(); renderTicker(); drawMap(); labelCams(); },
     announce(text, urgent) { started = true; addBot(text, { urgent: !!urgent }); history.push({ role: 'assistant', content: text }); }
   };
