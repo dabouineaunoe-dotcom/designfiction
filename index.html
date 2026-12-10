@@ -181,8 +181,15 @@
       <div class="fig-big"><b data-i18n="fig.keep.v">72 h</b><span data-i18n="fig.keep"></span></div>
     </div>
     <div class="rights-grid">
-      <table class="stack" id="rights-table"><thead><tr><th data-i18n="rights.th1"></th><th data-i18n="rights.th2"></th><th data-i18n="rights.th3"></th></tr></thead><tbody></tbody></table>
+      <div class="rights-main">
+        <table class="stack" id="rights-table"><thead><tr><th data-i18n="rights.th1"></th><th data-i18n="rights.th2"></th><th data-i18n="rights.th3"></th></tr></thead><tbody></tbody></table>
+        <p class="rights-note" data-i18n="rights.note"></p>
+      </div>
       <div class="faq"><h3 data-i18n="rights.faq"></h3><div id="faq"></div></div>
+    </div>
+    <div class="charter" id="charte" aria-labelledby="charter-h">
+      <div class="charter-head"><h3 id="charter-h" data-i18n="charter.h"></h3><p data-i18n="charter.p"></p></div>
+      <ol id="charter-list"></ol>
     </div>
   </section>
 </main>
@@ -190,6 +197,7 @@
 <footer class="foot band">
   <p class="foot-fiction" data-i18n="footer.fiction"></p>
   <p class="foot-meta"><span data-i18n="footer.org"></span> · <span data-i18n="footer.made"></span></p>
+  <p class="foot-legal" data-i18n="footer.charter"></p>
 </footer>
 
 <!-- Lanceur et panneau de conversation -->
@@ -263,6 +271,7 @@
 </dialog>
 
 <script src="js/i18n.js"></script>
+<script src="js/drift.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/agent.js"></script>
 <script src="js/llm.js"></script>

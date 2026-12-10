@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+  <style>
+    .blink{animation:blink 2.4s steps(1) infinite}
+    @keyframes blink{50%{opacity:.25}}
+    @media (prefers-reduced-motion:reduce){.blink{animation:none}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0818"/>
+      <stop offset="1" stop-color="#1c1438"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="430" cy="250" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fd00a6" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#fd00a6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#00e0ea" stroke-opacity=".08"/>
+    </pattern>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <g id="page">
+      <rect width="250" height="330" fill="#120d26" stroke="#00e0ea" stroke-opacity=".45"/>
+      <path d="M22 34h120M22 58h206M22 74h190M22 90h200" stroke="#8fb4c0" stroke-opacity=".35" stroke-width="5"/>
+    </g>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <rect width="800" height="500" fill="url(#halo)"/>
+
+  <!-- les versions précédentes, empilées -->
+  <g opacity=".5">
+    <use href="#page" transform="translate(150 118) rotate(-14)"/>
+    <use href="#page" transform="translate(190 100) rotate(-9)"/>
+    <use href="#page" transform="translate(232 86) rotate(-5)"/>
+    <use href="#page" transform="translate(272 76) rotate(-1.5)"/>
+  </g>
+  <g font-family="'Share Tech Mono',monospace" font-size="15" fill="#00e0ea" opacity=".55">
+    <text x="170" y="146" transform="rotate(-14 170 146)">v3</text>
+    <text x="210" y="124" transform="rotate(-9 210 124)">v4</text>
+    <text x="252" y="106" transform="rotate(-5 252 106)">v5</text>
+    <text x="292" y="94" transform="rotate(-1.5 292 94)">v6</text>
+  </g>
+
+  <!-- la version 7 -->
+  <g transform="translate(330 70) rotate(3)">
+    <rect width="300" height="370" fill="#150f2c" stroke="#fd00a6" stroke-width="1.6" filter="url(#glow)"/>
+    <text x="24" y="42" font-family="Orbitron,sans-serif" font-weight="700" font-size="24" fill="#ff6fcb">v7</text>
+    <text x="78" y="42" font-family="'Share Tech Mono',monospace" font-size="13" fill="#8fb4c0">01·01·2037</text>
+    <!-- lignes conservées -->
+    <path d="M24 78h250M24 96h228" stroke="#e0f3f4" stroke-opacity=".55" stroke-width="6"/>
+    <!-- lignes barrées -->
+    <path d="M24 126h236M24 144h190" stroke="#8d7c99" stroke-opacity=".7" stroke-width="6"/>
+    <path d="M18 126h248M18 144h202" stroke="#fd122e" stroke-width="1.8"/>
+    <!-- lignes ajoutées -->
+    <path d="M24 172h214" stroke="#fadf27" stroke-opacity=".85" stroke-width="6"/>
+    <path d="M24 202h250M24 220h170" stroke="#8d7c99" stroke-opacity=".7" stroke-width="6"/>
+    <path d="M18 202h262M18 220h182" stroke="#fd122e" stroke-width="1.8"/>
+    <path d="M24 248h244M24 266h120" stroke="#fadf27" stroke-opacity=".85" stroke-width="6"/>
+    <!-- passage masqué -->
+    <rect x="24" y="292" width="200" height="12" fill="#05030d"/>
+    <rect x="24" y="312" width="150" height="12" fill="#05030d"/>
+    <rect x="182" y="312" width="70" height="12" fill="#05030d"/>
+    <!-- tampon -->
+    <g transform="translate(222 330) rotate(-12)">
+      <circle r="34" fill="none" stroke="#fd00a6" stroke-width="2.5" stroke-dasharray="7 4" opacity=".85"/>
+      <circle r="24" fill="none" stroke="#fd00a6" stroke-width="1.2" opacity=".8"/>
+      <path d="M-14 0q14 -12 28 0q-14 12 -28 0z" fill="none" stroke="#fd00a6" stroke-width="2"/>
+      <circle r="4.5" fill="#fd00a6"/>
+    </g>
+  </g>
+
+  <!-- curseur d'édition -->
+  <rect class="blink" x="566" y="333" width="3" height="18" fill="#00e0ea" transform="rotate(3 400 250)"/>
+
+</svg>

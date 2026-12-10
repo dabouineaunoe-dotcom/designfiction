@@ -279,7 +279,8 @@ button,input,textarea{font:inherit;color:inherit}
 .story:first-child{grid-column:span 2;flex-direction:row}
 .story:first-child .im{aspect-ratio:auto;flex:1 1 52%}.story:first-child .b{flex:1 1 48%;padding:26px}
 .story:first-child h3{font-size:clamp(19px,1.9vw,25px)}
-.story:last-child{grid-column:1/-1;flex-direction:row}.story:last-child .im{aspect-ratio:auto;flex:1 1 40%;max-height:340px}.story:last-child .b{flex:1 1 60%;padding:26px}
+.story:last-child{grid-column:span 2;flex-direction:row}.story:last-child .im{aspect-ratio:auto;flex:1 1 40%;max-height:340px}.story:last-child .b{flex:1 1 60%;padding:26px}
+@media(max-width:1000px){.story:last-child{grid-column:auto;flex-direction:column}.story:last-child .im{aspect-ratio:16/9;flex:none;max-height:none}.story:last-child .b{padding:18px}}
 @media(max-width:600px){.story:first-child,.story:last-child{grid-column:auto;flex-direction:column}.story:first-child .im,.story:last-child .im{aspect-ratio:16/9;max-height:none}}
 .article{border:1px solid var(--cy);padding:0;background:var(--solid);color:var(--ink);width:min(820px,94vw);max-height:90vh;box-shadow:var(--g-cy)}
 .article::backdrop{background:rgba(3,2,12,.8);backdrop-filter:blur(3px)}
@@ -316,6 +317,38 @@ td:first-child{font-weight:700;color:var(--ink)}
 .foot p{font:400 12px/1.7 var(--f-m);letter-spacing:.14em;text-transform:uppercase;margin-inline:auto;max-width:100ch}
 .foot p.foot-fiction{font:500 15.5px/1.6 var(--f-b);letter-spacing:0;text-transform:none;max-width:78ch}
 .foot-fiction{color:#a9c9d2}
+.foot p.foot-legal{font-size:11px;letter-spacing:.1em;opacity:.7}
+.ticker-in .tick-note{color:#cfd8e6}
+/* La dérive : un astérisque, et une frise où chaque version barre un peu de la précédente */
+.rights-main{display:grid;gap:10px}
+.rights-note{margin:0;font:400 12.5px/1.6 var(--f-m);letter-spacing:.05em;color:var(--mute)}
+.charter{margin-top:52px;padding-top:30px;border-top:1px solid var(--line2);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:36px;align-items:start}
+@media(max-width:960px){.charter{grid-template-columns:1fr;gap:20px}}
+.charter-head h3{margin:0 0 10px;color:var(--cy);font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+.charter-head p{margin:0;color:#a9c9d2;font-size:16px}
+#charter-list{list-style:none;margin:0;padding:0;position:relative}
+#charter-list::before{content:"";position:absolute;inset-block:8px 30px;inset-inline-start:5px;width:1px;background:linear-gradient(var(--cy),var(--lilac) 60%,var(--pink))}
+.cv{position:relative;padding-inline-start:32px;padding-bottom:24px}
+.cv::before{content:"";position:absolute;inset-inline-start:0;top:4px;width:11px;height:11px;border:1px solid var(--cy);background:var(--bg);transform:rotate(45deg)}
+.cv.soon::before{border-color:var(--pink);background:var(--pink);box-shadow:var(--g-pk)}
+.cv-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;font:400 12px var(--f-m);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.cv-h b{font:700 15px var(--f-t);letter-spacing:.08em;color:var(--cy)}
+.cv.soon .cv-h b{color:var(--pink2)}
+.cv-soon{border:1px solid var(--pink);color:var(--pink2);padding:0 7px}
+.cv ul{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:10px}
+.cv ul li{font-size:16.5px;line-height:1.45}
+.cv .o,.cv .n{display:block}
+.cv .o{color:#8d7c99}
+.cv .o::before,.cv .n::before{font:400 13px var(--f-m);margin-inline-end:6px}
+.cv .o::before{content:"−";color:var(--red)}
+.cv .n::before{content:"+";color:var(--yel)}
+.cv del{text-decoration:none;background:linear-gradient(var(--red),var(--red)) 0 58%/0 1.5px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size 1.1s .25s ease-out}
+[dir=rtl] .cv del{background-position:100% 58%}
+.cv.seen del{background-size:100% 1.5px}
+.cv ins{text-decoration:none;color:var(--ink)}
+.cv.soon ins{color:#ffd7f0}
+.cv-why{margin:0;font:400 12px var(--f-m);letter-spacing:.06em;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.cv del{background-size:100% 1.5px}}
 @media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--cy);font:400 11.5px var(--f-m);text-transform:uppercase}.stack td:empty{display:none}}
 
 /* emblème de VIGIE */

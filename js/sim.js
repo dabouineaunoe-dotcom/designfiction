@@ -26,9 +26,10 @@
     crowd: { sev: 1, unit: 'drone' }, fall: { sev: 3, unit: 'robot' }, traffic: { sev: 2, unit: 'drone' },
     noise: { sev: 1, unit: 'robot' }, theft: { sev: 2, unit: 'drone' }, smoke: { sev: 3, unit: 'drone' },
     lost: { sev: 2, unit: 'robot' }, vandal: { sev: 1, unit: 'drone' }, assault: { sev: 3, unit: 'drone' },
-    harass: { sev: 2, unit: 'robot' }, object: { sev: 1, unit: 'robot' }, check: { sev: 1, unit: 'drone' }
+    harass: { sev: 2, unit: 'robot' }, object: { sev: 1, unit: 'robot' }, check: { sev: 1, unit: 'drone' },
+    gathering: { sev: 1, unit: 'drone' }, atypical: { sev: 1, unit: 'robot' }
   };
-  const AUTO_TYPES = ['crowd', 'fall', 'traffic', 'noise', 'theft', 'smoke', 'lost', 'vandal', 'object', 'traffic', 'noise', 'crowd'];
+  const AUTO_TYPES = ['crowd', 'fall', 'traffic', 'noise', 'theft', 'smoke', 'lost', 'vandal', 'object', 'traffic', 'noise', 'crowd', 'atypical', 'gathering', 'atypical'];
   // 1 unité carte ≈ 6 m : drone 15 m/s, navette 8 m/s, robot 1,7 m/s
   const SPEED = { drone: 2.5, shuttle: 1.3, robot: 0.3 };
 
@@ -53,7 +54,7 @@
   const incidents = [];
   const log = [];
   let seq = 400 + Math.floor(rnd(0, 80));
-  const stats = { resolvedToday: 41, respSum: 41 * 158, respN: 41, bioActive: 0, bioYear: 9, humanValidations: 0 };
+  const stats = { resolvedToday: 41, respSum: 41 * 158, respN: 41, bioActive: 3, bioYear: 9, humanValidations: 0 };
 
   const sector = (id) => SECTORS.find((s) => s.id === id);
   const nearestSector = (p) => SECTORS.reduce((b, s) => (dist(p, s) < dist(p, b) ? s : b), SECTORS[0]);
@@ -89,7 +90,7 @@
   const RESERVE = { 1: 0, 2: 0, 3: 2, 4: 4 };
   // Séquence 2010 (fiction) : VIGIE verrouille la ville, un drone tourne au-dessus de chaque secteur.
   let lockdown = false;
-  function setLockdown(on) { lockdown = !!on; if (!lockdown) stats.bioActive = 0; emit('change'); }
+  function setLockdown(on) { lockdown = !!on; if (!lockdown) stats.bioActive = 3; emit('change'); }
   function vigilance() {
     const m = Math.min(...SECTORS.map((x) => safety(x.id)));
     return { level: lockdown ? 4 : m >= 80 ? 1 : m >= 62 ? 2 : m >= 45 ? 3 : 4, min: m, worst: SECTORS.reduce((b, x) => (safety(x.id) < safety(b.id) ? x : b), SECTORS[0]).id };
@@ -225,6 +226,7 @@
     const dt = Math.min(2, (now - last) / 1000); last = now;
     step(dt);
     nextAuto -= dt;
+    if (!lockdown && Math.random() < dt / 90) stats.bioActive = Math.max(2, Math.min(5, stats.bioActive + (Math.random() < 0.5 ? -1 : 1)));
     const active = incidents.filter((i) => i.status !== 'resolved').length;
     if (nextAuto <= 0) { if (active < 6) report(pick(AUTO_TYPES), pick(SECTORS).id, 'sensor'); nextAuto = rnd(16, 34); }
     emit('tick');

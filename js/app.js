@@ -55,6 +55,7 @@
   function renderTicker() {
     const items = Sim.incidents.slice(0, 8).map((i) => `<span class="${i.sev === 3 ? 'sev3' : ''}">${hm(i.t)} · <b>${esc(P(I.types[i.type]))}</b> · ${esc(P(Sim.sector(i.sector).name))} · ${esc(T('st.' + i.status))}</span>`);
     items.splice(3, 0, `<span>${esc(P({ fr: 'Retour accompagné en navette : de 21 h à 5 h, gratuit, sur demande à VIGIE', en: 'Escorted shuttle ride: 9 pm to 5 am, free, on request to VIGIE', es: 'Regreso acompañado en lanzadera: de 21 h a 5 h, gratis, pidiéndolo a VIGIE', ar: 'العودة المرافَقة بالحافلة: من الساعة 21 إلى 5، مجانًا، عند الطلب من VIGIE', tr: 'Mekikle refakatli dönüş: 21.00–05.00 arası, ücretsiz, VIGIE\'den talep edin' }))}</span>`);
+    (I.drift ? I.drift.ticker : []).forEach((t, k) => items.splice(k ? items.length : 6, 0, `<span class="tick-note">${esc(P(t))}</span>`));
     items.push(`<span>${esc(P({ fr: 'Prochaine séance publique du Conseil citoyen de la vigilance : 15 janvier 2037', en: 'Next public session of the Citizens’ Vigilance Council: 15 January 2037', es: 'Próxima sesión pública del Consejo ciudadano de vigilancia: 15 de enero de 2037', ar: 'الجلسة العلنية المقبلة لمجلس اليقظة المواطني: 15 يناير 2037', tr: 'Vatandaş Gözetim Konseyi\'nin bir sonraki halka açık oturumu: 15 Ocak 2037' }))}</span>`);
     $('#ticker').innerHTML = items.join('');
   }
@@ -507,6 +508,7 @@
     cairn: { fr: 'Que font les robots Cairn ?', en: 'What do the Cairn robots do?', es: '¿Qué hacen los robots Cairn?', ar: 'ماذا تفعل روبوتات Cairn؟', tr: 'Cairn robotları ne yapıyor?' },
     face: { fr: 'Comment fonctionne la reconnaissance faciale ?', en: 'How does facial recognition work?', es: '¿Cómo funciona el reconocimiento facial?', ar: 'كيف يعمل التعرّف على الوجه؟', tr: 'Yüz tanıma nasıl işliyor?' },
     conseil: { fr: 'Qui te contrôle ?', en: 'Who oversees you?', es: '¿Quién te controla?', ar: 'من يراقبك؟', tr: 'Seni kim denetliyor?' },
+    reforme: I.drift ? I.drift.ask : { fr: 'Qu’est-ce qui change ?' },
     panne: { fr: 'Est-ce que tu te trompes ?', en: 'Do you make mistakes?', es: '¿Te equivocas?', ar: 'هل تخطئين؟', tr: 'Hiç yanılır mısın?' }
   };
   const fmtDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(locFmt(), { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -532,7 +534,18 @@
     $('#rights-table tbody').innerHTML = I.rights.rows[lang].map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
     $$('#rights-table td').forEach((td) => { td.dataset.l = $$('#rights-table th')[td.cellIndex].textContent; });
     $('#faq').innerHTML = I.rights.faq[lang].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+    renderCharter();
   }
+  // Évolution de la charte : chaque version barre un peu de la précédente.
+  function renderCharter() {
+    const list = (I.rights.charter || {})[lang]; if (!list) return;
+    $('#charter-list').innerHTML = list.map(([v, d, why, ch, soon]) => `<li class="cv${soon ? ' soon' : ''}"><div class="cv-h"><b>${esc(v)}</b><time>${esc(d)}</time>${soon ? `<span class="cv-soon">${esc(T('charter.soon'))}</span>` : ''}</div><ul>${ch.map(([o, n]) => `<li>${o ? `<span class="o"><del>${esc(o)}</del></span>` : ''}<span class="n"><ins>${esc(n)}</ins></span></li>`).join('')}</ul><p class="cv-why">${esc(T('charter.why'))} : ${esc(why)}</p></li>`).join('');
+    if (charterSeen) charterSeen.disconnect();
+    if (!('IntersectionObserver' in window)) { $$('#charter-list .cv').forEach((li) => li.classList.add('seen')); return; }
+    charterSeen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); charterSeen.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
+    $$('#charter-list .cv').forEach((li) => charterSeen.observe(li));
+  }
+  let charterSeen = null;
 
   /* ------------------------------------------------------------ conversation */
   const chat = $('#chat'), msgs = $('#msgs'), input = $('#input'), launcher = $('#launcher');
@@ -650,7 +663,7 @@
       bubble.appendChild(b);
     } else if (a.type === 'goto') {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
-      b.textContent = (a.target === 'droits' ? T('nav.rights') : T('nav.news')) + ' →';
+      b.textContent = ({ droits: T('nav.rights'), charte: T('charter.go'), dispositifs: T('nav.fleet') }[a.target] || T('nav.news')) + ' →';
       b.addEventListener('click', () => { closeChat(); $('#' + a.target).scrollIntoView({ behavior: 'smooth' }); });
       bubble.appendChild(b);
     }

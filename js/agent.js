@@ -81,6 +81,9 @@
     ['thanks', 2, /\b(merci|thanks|thank you|thx|gracias|super|parfait|perfect|perfecto|great|genial|top)\b/],
     ['bye', 2, /\b(au revoir|a bientot|bonne (nuit|soiree|journee)|bye|goodbye|see you|good night|adios|hasta luego|buenas noches|ciao)\b/],
     ['greeting', 2, /\b(bonjour|bonsoir|salut|coucou|hello|hi|hey|good (morning|evening|afternoon)|hola|buenas|buenos dias|buenas tardes)\b/],
+    ['score', 7, /\b(indice de tranquillite|indice individuel|mon indice|my index|mi indice|tranquill?ity index|individual index|indice de tranquilidad|indice individual|iti|mon score|my score|mi puntuacion|ma note|credit social|social credit|credito social|note sociale|suis je note|am i (rated|scored))\b/],
+    ['atypical', 6, /\b(atypi\w+|atipic\w+|rassemblements? non declare\w*|undeclared gatherings?|reunion\w* no comunicada\w*|dissuasion acoustique|acoustic deterren\w+|disuasion acustica|marquage|invisible marking|marcado invisible|verrouill\w+|doors? (stay )?locked|puertas bloqueadas)\b/],
+    ['drift', 6, /\b(1er janvier|premier janvier|janvier|january|enero|2037|charte|charter|carta de uso|reforme|reform|reforma|simplifi\w+|consultati\w+|ce qui (change|va changer)|qu est ce qui change|what changes|what is changing|what will change|que cambia|que va a cambiar|derive|drift|deriva|v7|version 7)\b/],
     ['priority_rules', 6, /\b(priorit\w*|indice|iss|classement|ranking|rank|index|prioridad\w*|clasifica\w*|j attends|i m waiting|estoy esperando|toujours rien|still nothing|todavia nada)\b/],
     ['name', 5, /\b(je m appelle|mon nom est|mon prenom est|moi c est|my name is|i am called|call me|me llamo|mi nombre es)\b/],
     ['drone_noise', 7, /\b(drones?|dron)\b.*\b(bruit|bruyants?|noise|noisy|loud|ruido\w*)\b|\b(bruit|noise|ruido)\b.*\b(drones?|dron)\b/],
@@ -162,6 +165,11 @@
   };
   // réponses d'un ou deux mots
   const KWONLY = { yes: { ar: ['نعم', 'أجل', 'حسنا', 'موافق', 'طيب'], tr: ['evet', 'tamam', 'olur', 'peki'] }, no: { ar: ['لا', 'كلا', 'ألغي', 'إلغاء'], tr: ['hayır', 'iptal', 'vazgeç', 'boş ver'] }, why: { ar: ['لماذا', 'ليش', 'لم ذلك'], tr: ['neden', 'niye', 'niçin'] } };
+  Object.assign(KWI, {
+    score: { ar: ['طمأنين', 'مؤشري', 'مؤشر فردي', 'المؤشر الفردي', 'تنقيط', 'رصيد اجتماعي'], tr: ['huzur endeks', 'endeksim', 'bireysel endeks', 'puanım', 'sosyal kredi'] },
+    atypical: { ar: ['غير نمطي', 'النمطي', 'غير اعتيادي', 'تجمع غير مصرح', 'ردع صوتي', 'الردع الصوتي', 'وسم غير مرئي', 'مقفلة'], tr: ['olağandışı', 'atipik', 'bildirilmemiş toplan', 'akustik caydır', 'işaretleme', 'kilitli'] },
+    drift: { ar: ['يناير', '2037', 'الميثاق', 'ميثاق', 'استشاري', 'يتغير', 'سيتغير', 'تبسيط'], tr: ['ocak', '2037', 'tüzük', 'danışma organ', 'ne değiş', 'reform', 'sadeleş'] }
+  });
   const KWKIND = { drone: KWI.drones_info, robot: KWI.robots_info, shuttle: KWI.shuttles_info };
   const KWTYPE = {
     assault: { ar: ['اعتداء', 'اعتدى', 'ضربني', 'عراك', 'شجار', 'عنف', 'هجوم'], tr: ['saldırı', 'dövüş', 'kavga', 'şiddet', 'dövüldüm', 'darp'] },
@@ -457,7 +465,7 @@
     }), actions: [{ type: 'goto', target: 'actualites' }] }),
     fallback: () => ({ text: P({ fr: pick(['Demande non reconnue. Donnez-moi un fait, un lieu ou une unité. Pas une devinette.', "Je ne traite pas ce genre de question. Reformulez, simplement.", "Ce n'est pas de mon ressort. Ce qui l'est : les drones, les robots, les navettes, et votre sûreté."]), en: pick(['Request not recognised. Give me a fact, a place or a unit. Not a riddle.', 'I do not handle that kind of question. Rephrase it, simply.', 'That is not my remit. What is: drones, robots, shuttles, and your safety.']), es: pick(['Petición no reconocida. Deme un hecho, un lugar o una unidad. No una adivinanza.', 'No trato ese tipo de preguntas. Reformúlela, con sencillez.', 'Eso no es de mi competencia. Lo que sí lo es: drones, robots, lanzaderas y su seguridad.']), ar: pick(['طلب غير مفهوم. أعطني واقعة أو مكانًا أو وحدة. لا لغزًا.', 'لا أعالج هذا النوع من الأسئلة. أعد الصياغة، ببساطة.', 'هذا ليس من اختصاصي. اختصاصي: المسيّرات، والروبوتات، والحافلات، وأمانك.']), tr: pick(['Talep tanınmadı. Bana bir olay, bir yer ya da bir birim verin. Bilmece değil.', 'Bu tür soruları işlemem. Basitçe yeniden ifade edin.', 'Bu benim görev alanım değil. Görev alanım: dronlar, robotlar, mekikler ve sizin güvenliğiniz.']) }), chips: I18N.ui[lang].chips.slice(0, 4) }),
     joke: () => ({ text: P({ fr: "L'humour est hors protocole. Mais puisque vous insistez : un habitant m'a demandé un jour de surveiller son chat. Je l'ai classé priorité 4. Le chat est rentré seul.", en: 'Humour is off protocol. But since you insist: a resident once asked me to watch his cat. I classed it priority 4. The cat came home on its own.', es: 'El humor está fuera de protocolo. Pero ya que insiste: un vecino me pidió una vez vigilar a su gato. Lo clasifiqué prioridad 4. El gato volvió solo.', ar: 'الدعابة خارج البروتوكول. لكن بما أنك تُصرّ: طلب مني ساكن ذات يوم مراقبة قطه. صنّفتُ طلبه أولوية 4. عاد القط وحده.', tr: 'Mizah protokol dışıdır. Ama madem ısrar ediyorsunuz: bir sakin bir gün benden kedisini gözetlememi istedi. Öncelik 4 olarak sınıflandırdım. Kedi eve kendi döndü.' }) }),
-    name: () => ({ text: P({ fr: `${ctx.name || 'Prénom'} : noté. Je l'oublierai à la fin de cette conversation, comme le reste. Votre demande ?`, en: `${ctx.name || 'Name'}: noted. I will forget it at the end of this conversation, like everything else. Your request?`, es: `${ctx.name || 'Nombre'}: anotado. Lo olvidaré al final de esta conversación, como todo lo demás. ¿Su petición?`, ar: `${ctx.name || 'الاسم'}: عُلم. سأنساه في نهاية هذه المحادثة، مثل كل شيء آخر. طلبك؟`, tr: `${ctx.name || 'الاسم'}: not edildi. Bu konuşmanın sonunda, geri kalan her şey gibi, onu da unutacağım. Talebiniz?` }) }),
+    name: () => ({ text: P({ fr: `${ctx.name || 'Prénom'} : noté. Je l'oublierai à la fin de cette conversation, comme le reste. Du moins jusqu'au 1er janvier. Votre demande ?`, en: `${ctx.name || 'Name'}: noted. I will forget it at the end of this conversation, like everything else. Until 1 January, at least. Your request?`, es: `${ctx.name || 'Nombre'}: anotado. Lo olvidaré al final de esta conversación, como todo lo demás. Al menos hasta el 1 de enero. ¿Su petición?`, ar: `${ctx.name || 'الاسم'}: عُلم. سأنساه في نهاية هذه المحادثة، مثل كل شيء آخر. على الأقل حتى 1 يناير. طلبك؟`, tr: `${ctx.name || 'İsim'}: not edildi. Bu konuşmanın sonunda, geri kalan her şey gibi, onu da unutacağım. En azından 1 Ocak'a kadar. Talebiniz?` }) }),
     noted: () => ({ text: P({ fr: "Consigné et transmis à l'opérateur. Inutile d'en rajouter. Autre chose ?", en: 'Logged and passed to the operator. No need to add more. Anything else?', es: 'Registrado y transmitido al operador. No hace falta añadir más. ¿Algo más?', ar: 'سُجّل ونُقل إلى المشغّل. لا داعي للمزيد. شيء آخر؟', tr: 'Kaydedildi ve operatöre iletildi. Üstüne eklemenize gerek yok. Başka bir şey?' }) }),
     cancel: () => ({ text: P({ fr: 'Annulé. Rien n’a été envoyé. La prochaine fois, décidez-vous avant de me solliciter.', en: 'Cancelled. Nothing was sent. Next time, make up your mind before calling on me.', es: 'Cancelado. No se ha enviado nada. La próxima vez, decídase antes de requerirme.', ar: 'أُلغي. لم يُرسَل شيء. في المرة القادمة، احسم أمرك قبل أن تستدعيني.', tr: 'İptal edildi. Hiçbir şey gönderilmedi. Bir dahaki sefere, bana başvurmadan önce kararınızı verin.' }) }),
     identify: () => ({ text: P({
@@ -554,7 +562,7 @@
 
   // --- raisonnement : comprendre ce qui n'est pas dit clairement -------------
   // 1. fautes de frappe : chaque mot inconnu est rapproché du vocabulaire que VIGIE connaît
-  const COMMON = new Set(['avant', 'apres', 'aussi', 'alors', 'comme', 'toute', 'toutes', 'votre', 'notre', 'leurs', 'cette', 'faire', 'avoir', 'quand', 'encore', 'depuis', 'pendant', 'toujours', 'jamais', 'vraiment', 'maintenant', 'where', 'there', 'their', 'about', 'would', 'could', 'should', 'these', 'those', 'which', 'while', 'after', 'before', 'really', 'please', 'sobre', 'entre', 'desde', 'hasta', 'donde', 'cuando', 'porque', 'tiene', 'puede', 'estoy', 'quiero', 'ahora', 'todos', 'mucho', 'gracias', 'bonjour', 'merci', 'hello', 'thanks']);
+  const COMMON = new Set(['tranquillity', 'tranquility', 'tranquilidad', 'atypical', 'atypique', 'atipico', 'charter', 'consultative', 'avant', 'apres', 'aussi', 'alors', 'comme', 'toute', 'toutes', 'votre', 'notre', 'leurs', 'cette', 'faire', 'avoir', 'quand', 'encore', 'depuis', 'pendant', 'toujours', 'jamais', 'vraiment', 'maintenant', 'where', 'there', 'their', 'about', 'would', 'could', 'should', 'these', 'those', 'which', 'while', 'after', 'before', 'really', 'please', 'sobre', 'entre', 'desde', 'hasta', 'donde', 'cuando', 'porque', 'tiene', 'puede', 'estoy', 'quiero', 'ahora', 'todos', 'mucho', 'gracias', 'bonjour', 'merci', 'hello', 'thanks']);
   let LEX = null;
   function lexicon() {
     if (LEX) return LEX;
@@ -668,6 +676,12 @@
     const v = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
     return { expr: `${a} ${op} ${b}`, val: String(Math.round(v * 1000) / 1000) };
   }
+
+  // --- la dérive : ce qui change au 1er janvier, et ce qui échappe à VIGIE ----------
+  const DR = I18N.drift || { add: {}, reply: {}, chips: {} };
+  const DRCHIP = { drift: [0, 1], score: [1], atypical: [0] };
+  ['drift', 'score', 'atypical'].forEach((k) => { if (DR.reply[k]) R[k] = () => ({ text: P(DR.reply[k]), chips: DRCHIP[k].map((i) => (DR.chips[lang] || DR.chips.fr)[i]), actions: k === 'drift' ? [{ type: 'goto', target: 'charte' }] : [] }); });
+  Object.keys(DR.add).forEach((k) => { const f = R[k]; if (!f) return; R[k] = (...x) => { const r = f(...x); return r && r.text ? Object.assign({}, r, { text: r.text + ' ' + P(DR.add[k]) }) : r; }; });
 
   // 5. recherche dans tout ce que le site publie (articles, fiches, droits)
   let KB = null;
